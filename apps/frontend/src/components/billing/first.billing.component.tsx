@@ -119,7 +119,7 @@ export const FirstBillingComponent = () => {
 
   const showYouTube = () => {
     modals.openModal({
-      title: 'Grow Fast With Postiz (Play the video)',
+      title: 'Grow Fast With SailTok (Play the video)',
       children: (
         <iframe
           className="h-full aspect-video min-w-[800px]"
