@@ -97,10 +97,21 @@ export const HeaderActions: FC = () => {
             href={action.path}
             prefetch={true}
             title={action.name}
-            className={clsx(
-              'h-[40px] px-[14px] rounded-[10px] flex items-center gap-[8px] text-[14px] font-[600] whitespace-nowrap transition-colors outline-none',
+            // brand-teal gradient + soft glow for the primary CTA so the bar
+            // has a fresh focal point instead of a flat button
+            style={
               action.primary
-                ? 'text-white bg-btnPrimary hover:opacity-90'
+                ? {
+                    background:
+                      'linear-gradient(135deg, #0e7490 0%, #0ea5a4 100%)',
+                    boxShadow: '0 4px 16px -2px rgba(14, 165, 164, 0.45)',
+                  }
+                : undefined
+            }
+            className={clsx(
+              'h-[40px] px-[14px] rounded-[10px] flex items-center gap-[8px] text-[14px] font-[600] whitespace-nowrap transition-all outline-none',
+              action.primary
+                ? 'text-white hover:brightness-110 hover:-translate-y-[1px]'
                 : isActive
                   ? 'text-textItemFocused bg-boxFocused'
                   : 'text-textItemBlur hover:text-newTextColor hover:bg-boxFocused'
