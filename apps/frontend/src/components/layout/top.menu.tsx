@@ -209,6 +209,50 @@ export const useMenuItem = () => {
       requireBilling: true,
     },
     {
+      name: t('integrations', 'Integrations'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <path
+            d="M9 2v6M15 2v6M7 8h10v3.5a5 5 0 0 1-10 0V8ZM12 16.5V22"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/settings?tab=integrations',
+      role: ['ADMIN', 'USER', 'SUPERADMIN'],
+    },
+    {
+      name: t('teams', 'Teams'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <path
+            d="M16 19v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V19M9 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM22 19v-1.5a4 4 0 0 0-3-3.87M16 3.63a4 4 0 0 1 0 7.75"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/settings?tab=teams',
+      role: ['ADMIN', 'SUPERADMIN'],
+    },
+    {
       name: t('settings', 'Settings'),
       icon: (
         <svg
