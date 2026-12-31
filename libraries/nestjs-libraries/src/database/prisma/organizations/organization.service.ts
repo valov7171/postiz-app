@@ -96,6 +96,11 @@ export class OrganizationService {
     return this._organizationRepository.getUserOrg(id);
   }
 
+  // Whether the organization's owner account has been blocked by a super admin.
+  isOwnerBlocked(orgId: string) {
+    return this._organizationRepository.isOwnerBlocked(orgId);
+  }
+
   getOrgsByUserId(userId: string) {
     return this._organizationRepository.getOrgsByUserId(userId);
   }

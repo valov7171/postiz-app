@@ -193,6 +193,13 @@ export class PostsService {
   }
 
   async getPostById(postId: string, orgId: string) {
+    // A blocked account must not publish: the publish workflow loads the post
+    // through here first, so returning null makes it stop with "No Post"
+    // instead of sending. auth.middleware already blocks the account's own
+    // requests; this closes the background publisher too.
+    if (orgId && (await this._organizationService.isOwnerBlocked(orgId))) {
+      return null;
+    }
     return this._postRepository.getPostById(postId, orgId);
   }
 
@@ -593,6 +600,12 @@ export class PostsService {
     orgId?: string,
     isFirst?: boolean
   ): Promise<PostWithConditionals[]> {
+    // Same block guard as getPostById, on the list loader the workflow uses.
+    // Checked only at the top level to avoid a query on every recursion.
+    if (isFirst && orgId && (await this._organizationService.isOwnerBlocked(orgId))) {
+      return [];
+    }
+
     const post = await this._postRepository.getPost(
       id,
       includeIntegration,

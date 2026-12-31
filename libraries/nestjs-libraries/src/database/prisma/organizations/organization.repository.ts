@@ -108,6 +108,24 @@ export class OrganizationRepository {
     });
   }
 
+  // True when the organization's owner account (its org-level SUPERADMIN) has
+  // been blocked by a platform super admin during moderation. Used to stop a
+  // blocked account's background publishing.
+  async isOwnerBlocked(orgId: string) {
+    const owner = await this._userOrg.model.userOrganization.findFirst({
+      where: {
+        organizationId: orgId,
+        role: Role.SUPERADMIN,
+        user: {
+          blocked: true,
+          deletedAt: null,
+        },
+      },
+      select: { id: true },
+    });
+    return !!owner;
+  }
+
   getUserOrg(id: string) {
     return this._userOrg.model.userOrganization.findFirst({
       where: {
