@@ -21,6 +21,7 @@ import { ConfigurationChecker } from '@gitroom/helpers/configuration/configurati
 import { startMcp } from '@gitroom/nestjs-libraries/chat/start.mcp';
 import { trustedOrigins } from '@gitroom/backend/services/auth/auth.middleware';
 import { hasMoreArrayItemsThan } from '@gitroom/helpers/utils/array.items.limit';
+import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
 
 async function start() {
   const app = await NestFactory.create(AppModule, {
@@ -117,11 +118,29 @@ async function start() {
 
     console.log('Backend started successfully on port ' + port);
 
+    await bootstrapSuperAdmins(app);
+
     checkConfiguration(); // Do this last, so that users will see obvious issues at the end of the startup log without having to scroll up.
 
     Logger.log(`🚀 Backend is running on: http://localhost:${port}`);
   } catch (e) {
     Logger.error(`Backend failed to start on port ${port}`, e);
+  }
+}
+
+// Promote platform super admins listed in SUPERADMIN_EMAILS on startup.
+// Wrapped so a failure here never stops the backend from serving.
+async function bootstrapSuperAdmins(app: any) {
+  try {
+    const usersService = app.get(UsersService, { strict: false });
+    const result = await usersService.promoteSuperAdminsFromEnv();
+    if (result.promoted) {
+      Logger.log(
+        `Promoted ${result.promoted} super admin(s) from SUPERADMIN_EMAILS`
+      );
+    }
+  } catch (e) {
+    Logger.error('Super admin bootstrap failed', e as any);
   }
 }
 

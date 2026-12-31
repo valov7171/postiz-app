@@ -39,6 +39,24 @@ export class UsersService {
     return this._usersRepository.getUserById(id);
   }
 
+  // Bootstrap platform super admins from the SUPERADMIN_EMAILS env var
+  // (comma-separated). Runs at startup; promotes existing accounts only.
+  async promoteSuperAdminsFromEnv() {
+    const raw = process.env.SUPERADMIN_EMAILS;
+    if (!raw) {
+      return { promoted: 0, emails: [] as string[] };
+    }
+    const emails = raw
+      .split(',')
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean);
+    if (!emails.length) {
+      return { promoted: 0, emails };
+    }
+    const result = await this._usersRepository.setSuperAdminByEmails(emails);
+    return { promoted: result.count, emails };
+  }
+
   isAccountDeleted(id: string) {
     return this._usersRepository.isAccountDeleted(id);
   }

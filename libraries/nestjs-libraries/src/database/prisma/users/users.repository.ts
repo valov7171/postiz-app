@@ -112,6 +112,15 @@ export class UsersRepository {
     });
   }
 
+  // Grant the platform super-admin flag to existing accounts whose email is
+  // listed in SUPERADMIN_EMAILS. Idempotent; never creates an account.
+  setSuperAdminByEmails(emails: string[]) {
+    return this._user.model.user.updateMany({
+      where: { email: { in: emails }, deletedAt: null },
+      data: { isSuperAdmin: true },
+    });
+  }
+
   async isAccountDeleted(id: string) {
     const user = await this._user.model.user.findUnique({
       where: { id },
