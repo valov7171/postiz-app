@@ -843,6 +843,19 @@ model Errors {
   @@index([createdAt, platform])
 }
 
+model SiteSetting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String
+  category  String   @default("general")
+  secret    Boolean  @default(true)
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([category])
+}
+
 model Mentions {
   name      String
   username  String
