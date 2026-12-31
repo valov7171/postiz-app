@@ -1434,6 +1434,36 @@ const ViewStats = () => {
   );
 };
 
+const ViewModeration = () => {
+  const t = useT();
+  const handleClick = useCallback(() => {
+    window.location.href = '/admin/moderation';
+  }, []);
+  return (
+    <div
+      className="px-[10px] rounded-[4px] bg-green-700 text-white cursor-pointer whitespace-nowrap"
+      onClick={handleClick}
+    >
+      {t('moderation', 'Moderation')}
+    </div>
+  );
+};
+
+const ViewSiteSettings = () => {
+  const t = useT();
+  const handleClick = useCallback(() => {
+    window.location.href = '/admin/site-settings';
+  }, []);
+  return (
+    <div
+      className="px-[10px] rounded-[4px] bg-gray-700 text-white cursor-pointer whitespace-nowrap"
+      onClick={handleClick}
+    >
+      {t('site_settings', 'Site Settings')}
+    </div>
+  );
+};
+
 const ImportDebugPost = () => {
   const { openModal } = useModals();
   const t = useT();
@@ -1724,6 +1754,8 @@ export const Impersonate = () => {
                 <AddAnnouncement />
                 <ViewErrors />
                 <ViewStats />
+                <ViewModeration />
+                <ViewSiteSettings />
               </div>
             )}
           </div>

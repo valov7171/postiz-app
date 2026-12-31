@@ -62,6 +62,8 @@ import { AdminStatsRepository } from '@gitroom/nestjs-libraries/database/prisma/
 import { AdminStatsService } from '@gitroom/nestjs-libraries/database/prisma/admin-stats/admin-stats.service';
 import { SiteSettingsRepository } from '@gitroom/nestjs-libraries/database/prisma/site-settings/site-settings.repository';
 import { SiteSettingsService } from '@gitroom/nestjs-libraries/database/prisma/site-settings/site-settings.service';
+import { ModerationRepository } from '@gitroom/nestjs-libraries/database/prisma/moderation/moderation.repository';
+import { ModerationService } from '@gitroom/nestjs-libraries/database/prisma/moderation/moderation.service';
 
 @Global()
 @Module({
@@ -133,6 +135,8 @@ import { SiteSettingsService } from '@gitroom/nestjs-libraries/database/prisma/s
     AdminStatsService,
     SiteSettingsRepository,
     SiteSettingsService,
+    ModerationRepository,
+    ModerationService,
   ],
   get exports() {
     return this.providers;

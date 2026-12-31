@@ -159,6 +159,12 @@ export class AuthMiddleware implements NestMiddleware {
         throw new HttpForbiddenException();
       }
 
+      // A super admin blocked this account during moderation. Re-resolved from
+      // the database on every request, so a block takes effect immediately.
+      if (user.blocked) {
+        throw new HttpForbiddenException();
+      }
+
       // signed before the password was reset or the account was activated
       if (AuthService.issuedBefore(payload, user.sessionsValidAfter)) {
         throw new HttpForbiddenException();

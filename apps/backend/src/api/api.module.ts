@@ -50,6 +50,7 @@ import {
 import { AnnouncementsController } from '@gitroom/backend/api/routes/announcements.controller';
 import { AdminController } from '@gitroom/backend/api/routes/admin.controller';
 import { SiteSettingsController } from '@gitroom/backend/api/routes/site-settings.controller';
+import { ModerationController } from '@gitroom/backend/api/routes/moderation.controller';
 import { AuthProviderManager } from '@gitroom/backend/services/auth/providers/providers.manager';
 import { GithubProvider } from '@gitroom/backend/services/auth/providers/github.provider';
 import { GoogleProvider } from '@gitroom/backend/services/auth/providers/google.provider';
@@ -82,6 +83,7 @@ const authenticatedController = [
   AnnouncementsController,
   AdminController,
   SiteSettingsController,
+  ModerationController,
 ];
 @Module({
   imports: [UploadModule],
