@@ -396,7 +396,18 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
       })
     ).json();
 
-    this.checkScopes(this.scopes, scope);
+    // TikTok's token response returns the granted scopes as one string and
+    // may pad them with a space after each comma; checkScopes() compares by
+    // exact string, so a padded ' video.upload' looks missing and wrongly
+    // throws NotEnoughScopes even though connect granted exactly this.scopes.
+    // Normalise (split on the real separator, trim) before the check (SailTok).
+    this.checkScopes(
+      this.scopes,
+      (scope || '')
+        .split((scope || '').indexOf(',') > -1 ? ',' : ' ')
+        .map((s: string) => s.trim())
+        .filter(Boolean)
+    );
 
     const {
       data: {
