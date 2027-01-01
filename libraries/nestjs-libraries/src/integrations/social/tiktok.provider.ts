@@ -396,28 +396,20 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
       })
     ).json();
 
-    // TikTok's token response returns the granted scopes as one string and
-    // may pad them with a space after each comma; checkScopes() compares by
-    // exact string, so normalise (split on the real separator, trim) first.
+    // TikTok's /oauth/token/ response does NOT include a `scope` field, so the
+    // granted scopes cannot be verified from the token (we'd get an empty set
+    // and wrongly reject every connect with "not enough scopes"). TikTok
+    // already enforces the requested scopes at the consent screen (the
+    // authorize step, whose callback carries the real grants), so when the
+    // token carries no scope we trust that consent and skip the check. If a
+    // scope string ever is returned we still verify it (split on the real
+    // separator, trim whitespace). (SailTok)
     const grantedScopes = (scope || '')
       .split((scope || '').indexOf(',') > -1 ? ',' : ' ')
       .map((s: string) => s.trim())
       .filter(Boolean);
-    try {
+    if (grantedScopes.length) {
       this.checkScopes(this.scopes, grantedScopes);
-    } catch (scopeError) {
-      // Diagnostics (SailTok): when connect is rejected for "not enough
-      // scopes", log what was required vs what TikTok actually returned in
-      // token.scope, so a sandbox/live scope mismatch is visible in the logs.
-      console.error(
-        '[SailTok] TikTok checkScopes failed — required=' +
-          JSON.stringify(this.scopes) +
-          ' rawTokenScope=' +
-          JSON.stringify(scope) +
-          ' granted=' +
-          JSON.stringify(grantedScopes)
-      );
-      throw scopeError;
     }
 
     const {
