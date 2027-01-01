@@ -1,9 +1,23 @@
 import { Injectable } from '@nestjs/common';
 import OpenAI from 'openai';
 import { shuffle } from 'lodash';
-import { zodResponseFormat } from 'openai/helpers/zod';
+import { anthropic } from '@ai-sdk/anthropic';
+import { generateObject, generateText } from 'ai';
 import { z } from 'zod';
 
+// Text generation (posts, captions, clips, slides, voice, prompts) runs on
+// Claude through the Anthropic Messages API (AI SDK provider). The key is
+// ANTHROPIC_API_KEY, read from the environment by the default provider.
+//
+// claude-opus-4-8 is the current Opus generation and, unlike 5.x, still
+// supports the forced tool_choice that the AI SDK uses to return structured
+// (schema-validated) objects - so every generateObject call below is safe.
+// Switching to another Claude model later is a one-line change here.
+const ASSISTANT_MODEL = 'claude-opus-4-8';
+const claude = anthropic(ASSISTANT_MODEL);
+
+// Image generation has no Claude equivalent, so it stays on OpenAI (the
+// OPENAI_API_KEY environment variable). Only generateImage uses this client.
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
 });
@@ -39,40 +53,27 @@ export class OpenaiService {
     segments: { start: number; end: number; text: string }[],
     maxClips: number
   ) {
-    const { clips } = (
-      await openai.chat.completions.parse(
-        {
-          model: 'gpt-6.2-sol',
-          messages: [
-            {
-              role: 'system',
-              content: `You are an assistant that takes the transcript of a video and picks the parts that will work best as short vertical clips for social media.
+    const { object } = await generateObject({
+      model: claude,
+      schema: ClipsPrompt,
+      // shorter than the activity: an attempt that was given up on must not
+      // still be running, and storing clips, when its retry gets there
+      maxRetries: 0,
+      abortSignal: AbortSignal.timeout(8 * 60 * 1000),
+      system: `You are an assistant that takes the transcript of a video and picks the parts that will work best as short vertical clips for social media.
 Every line of the transcript is "number [start seconds - end seconds] text".
 Pick up to ${maxClips} clips, best first. A clip is a range of consecutive lines that starts with a hook, makes one complete point and is understandable without the rest of the video.
 The length of a clip is the end of its last line minus the start of its first line: it must be between 20 and 90 seconds, never longer, so check the numbers before answering.
 Clips must not overlap. Write the title and the post in this language, whatever the language of these instructions: ${language}.`,
-            },
-            {
-              role: 'user',
-              content: `title: ${title}\n\n${segments
-                .map(
-                  (p, index) =>
-                    `${index} [${p.start.toFixed(1)} - ${p.end.toFixed(1)}] ${
-                      p.text
-                    }`
-                )
-                .join('\n')}`,
-            },
-          ],
-          response_format: zodResponseFormat(ClipsPrompt, 'clipsPrompt'),
-        },
-        // shorter than the activity: an attempt that was given up on must not
-        // still be running, and storing clips, when its retry gets there
-        { timeout: 8 * 60 * 1000, maxRetries: 0 }
-      )
-    ).choices[0].message.parsed || { clips: [] };
+      prompt: `title: ${title}\n\n${segments
+        .map(
+          (p, index) =>
+            `${index} [${p.start.toFixed(1)} - ${p.end.toFixed(1)}] ${p.text}`
+        )
+        .join('\n')}`,
+    });
 
-    return clips;
+    return object.clips || [];
   }
 
   async generateImage(prompt: string, isVertical = false) {
@@ -94,115 +95,64 @@ Clips must not overlap. Write the title and the post in this language, whatever 
   }
 
   async generatePromptForPicture(prompt: string) {
-    return (
-      (
-        await openai.chat.completions.parse({
-          model: 'gpt-6.2-sol',
-          messages: [
-            {
-              role: 'system',
-              content: `You are an assistant that take a description and style and generate a prompt that will be used later to generate images, make it a very long and descriptive explanation, and write a lot of things for the renderer like, if it${"'"}s realistic describe the camera`,
-            },
-            {
-              role: 'user',
-              content: `prompt: ${prompt}`,
-            },
-          ],
-          response_format: zodResponseFormat(PicturePrompt, 'picturePrompt'),
-        })
-      ).choices[0].message.parsed?.prompt || ''
-    );
+    const { object } = await generateObject({
+      model: claude,
+      schema: PicturePrompt,
+      system: `You are an assistant that take a description and style and generate a prompt that will be used later to generate images, make it a very long and descriptive explanation, and write a lot of things for the renderer like, if it${"'"}s realistic describe the camera`,
+      prompt: `prompt: ${prompt}`,
+    });
+
+    return object.prompt || '';
   }
 
   async generateVoiceFromText(prompt: string) {
-    return (
-      (
-        await openai.chat.completions.parse({
-          model: 'gpt-6.2-sol',
-          messages: [
-            {
-              role: 'system',
-              content: `You are an assistant that takes a social media post and convert it to a normal human voice, to be later added to a character, when a person talk they don\'t use "-", and sometimes they add pause with "..." to make it sounds more natural, make sure you use a lot of pauses and make it sound like a real person`,
-            },
-            {
-              role: 'user',
-              content: `prompt: ${prompt}`,
-            },
-          ],
-          response_format: zodResponseFormat(VoicePrompt, 'voice'),
-        })
-      ).choices[0].message.parsed?.voice || ''
-    );
+    const { object } = await generateObject({
+      model: claude,
+      schema: VoicePrompt,
+      system: `You are an assistant that takes a social media post and convert it to a normal human voice, to be later added to a character, when a person talk they don\'t use "-", and sometimes they add pause with "..." to make it sounds more natural, make sure you use a lot of pauses and make it sound like a real person`,
+      prompt: `prompt: ${prompt}`,
+    });
+
+    return object.voice || '';
   }
 
   async generatePosts(content: string) {
-    // gpt-6 models do not accept the `n` parameter, so each of the 5
-    // variations of a prompt is its own request
-    const posts = (
-      await Promise.all(
-        [
-          'Generate a Twitter post from the content without emojis in the following JSON format: { "post": string } put it in an array with one element',
-          'Generate a thread for social media in the following JSON format: Array<{ "post": string }> without emojis',
-        ].flatMap((prompt) =>
-          [...new Array(5)].map(() =>
-            openai.chat.completions.create({
-              messages: [
-                {
-                  role: 'assistant',
-                  content: prompt,
-                },
-                {
-                  role: 'user',
-                  content: content!,
-                },
-              ],
-              temperature: 1,
-              model: 'gpt-6.2-sol',
-            })
-          )
-        )
-      )
-    ).flatMap((p) => p.choices);
-
-    return shuffle(
-      posts.map((choice) => {
-        const { content } = choice.message;
-        const start = content?.indexOf('[')!;
-        const end = content?.lastIndexOf(']')!;
-        try {
-          return JSON.parse(
-            '[' +
-              content
-                ?.slice(start + 1, end)
-                .replace(/\n/g, ' ')
-                .replace(/ {2,}/g, ' ') +
-              ']'
-          );
-        } catch (e) {
-          return [];
-        }
-      })
-    );
-  }
-  async extractWebsiteText(content: string) {
-    const websiteContent = await openai.chat.completions.create({
-      messages: [
-        {
-          role: 'assistant',
-          content:
-            'You take a full website text, and extract only the article content',
-        },
-        {
-          role: 'user',
-          content,
-        },
-      ],
-      model: 'gpt-6.2-sol',
+    const PostsArray = z.object({
+      posts: z.array(z.object({ post: z.string() })),
     });
 
-    const { content: articleContent } = websiteContent.choices[0].message;
+    // 5 variations of each prompt; Claude's default sampling gives the
+    // variety, so each variation is its own request (like the original).
+    const posts = await Promise.all(
+      [
+        'Generate a Twitter post from the content without emojis. Return a single post in the "posts" array.',
+        'Generate a thread for social media without emojis. Return each part of the thread as an item in the "posts" array.',
+      ].flatMap((instruction) =>
+        [...new Array(5)].map(() =>
+          generateObject({
+            model: claude,
+            schema: PostsArray,
+            system: instruction,
+            prompt: content!,
+          })
+            .then((r) => r.object.posts)
+            .catch(() => [] as { post: string }[])
+        )
+      )
+    );
 
-    return this.generatePosts(articleContent!);
+    return shuffle(posts);
+  }
+
+  async extractWebsiteText(content: string) {
+    const { text } = await generateText({
+      model: claude,
+      maxOutputTokens: 8000,
+      system: 'You take a full website text, and extract only the article content',
+      prompt: content,
+    });
+
+    return this.generatePosts(text!);
   }
 
   async separatePosts(content: string, len: number) {
@@ -214,35 +164,20 @@ Clips must not overlap. Write the title and the post in this language, whatever 
       post: z.string().max(len),
     });
 
-    const posts =
-      (
-        await openai.chat.completions.parse({
-          model: 'gpt-6.2-sol',
-          // at the default effort the model spends around 40 seconds checking
-          // the lengths, low keeps them right in about a third of the time
-          reasoning_effort: 'low',
-          messages: [
-            {
-              role: 'system',
-              content: `You are an assistant that take a social media post and break it to a thread, each post must be minimum ${
-                len - 10
-              } and maximum ${len} characters, keeping the exact wording and break lines, however make sure you split posts based on context`,
-            },
-            {
-              role: 'user',
-              content: content,
-            },
-          ],
-          response_format: zodResponseFormat(
-            SeparatePostsPrompt,
-            'separatePosts'
-          ),
-        })
-      ).choices[0].message.parsed?.posts || [];
+    const { object } = await generateObject({
+      model: claude,
+      schema: SeparatePostsPrompt,
+      system: `You are an assistant that take a social media post and break it to a thread, each post must be minimum ${
+        len - 10
+      } and maximum ${len} characters, keeping the exact wording and break lines, however make sure you split posts based on context`,
+      prompt: content,
+    });
+
+    const posts = object.posts || [];
 
     return {
       posts: await Promise.all(
-        posts.map(async (post: any) => {
+        posts.map(async (post: string) => {
           if (post.length <= len) {
             return post;
           }
@@ -250,28 +185,14 @@ Clips must not overlap. Write the title and the post in this language, whatever 
           let retries = 4;
           while (retries) {
             try {
-              return (
-                (
-                  await openai.chat.completions.parse({
-                    model: 'gpt-6.2-sol',
-                    reasoning_effort: 'low',
-                    messages: [
-                      {
-                        role: 'system',
-                        content: `You are an assistant that take a social media post and shrink it to be maximum ${len} characters, keeping the exact wording and break lines`,
-                      },
-                      {
-                        role: 'user',
-                        content: post,
-                      },
-                    ],
-                    response_format: zodResponseFormat(
-                      SeparatePostPrompt,
-                      'separatePost'
-                    ),
-                  })
-                ).choices[0].message.parsed?.post || ''
-              );
+              const { object: shorter } = await generateObject({
+                model: claude,
+                schema: SeparatePostPrompt,
+                system: `You are an assistant that take a social media post and shrink it to be maximum ${len} characters, keeping the exact wording and break lines`,
+                prompt: post,
+              });
+
+              return shorter.post || '';
             } catch (e) {
               retries--;
             }
@@ -284,42 +205,29 @@ Clips must not overlap. Write the title and the post in this language, whatever 
   }
 
   async generateSlidesFromText(text: string) {
+    const SlidesPrompt = z.object({
+      slides: z
+        .array(
+          z.object({
+            imagePrompt: z.string(),
+            voiceText: z.string(),
+          })
+        )
+        .min(3)
+        .max(5)
+        .describe('an array of slides'),
+    });
+
     for (let i = 0; i < 3; i++) {
       try {
-        const message = `You are an assistant that takes a text and break it into slides, each slide should have an image prompt and voice text to be later used to generate a video and voice, image prompt should capture the essence of the slide and also have a back dark gradient on top, image prompt should not contain text in the picture, generate between 3-5 slides maximum`;
-        const parse =
-          (
-            await openai.chat.completions.parse({
-              model: 'gpt-6.2-sol',
-              messages: [
-                {
-                  role: 'system',
-                  content: message,
-                },
-                {
-                  role: 'user',
-                  content: text,
-                },
-              ],
-              response_format: zodResponseFormat(
-                z.object({
-                  slides: z
-                    .array(
-                      z.object({
-                        imagePrompt: z.string(),
-                        voiceText: z.string(),
-                      })
-                    )
-                    .min(3)
-                    .max(5)
-                    .describe('an array of slides'),
-                }),
-                'slides'
-              ),
-            })
-          ).choices[0].message.parsed?.slides || [];
+        const { object } = await generateObject({
+          model: claude,
+          schema: SlidesPrompt,
+          system: `You are an assistant that takes a text and break it into slides, each slide should have an image prompt and voice text to be later used to generate a video and voice, image prompt should capture the essence of the slide and also have a back dark gradient on top, image prompt should not contain text in the picture, generate between 3-5 slides maximum`,
+          prompt: text,
+        });
 
-        return parse;
+        return object.slides || [];
       } catch (err) {
         console.log(err);
       }

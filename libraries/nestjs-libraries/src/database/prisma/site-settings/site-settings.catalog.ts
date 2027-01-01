@@ -21,7 +21,7 @@ export interface SiteSettingCategory {
 }
 
 export const SITE_SETTING_CATEGORIES: SiteSettingCategory[] = [
-  { id: 'ai', title: 'AI assistant' },
+  { id: 'ai', title: 'ИИ-ассистент' },
   { id: 'email', title: 'Email delivery' },
   { id: 'facebook', title: 'Facebook & Instagram' },
   { id: 'x', title: 'X' },
@@ -38,7 +38,20 @@ export const SITE_SETTING_CATEGORIES: SiteSettingCategory[] = [
 
 export const SITE_SETTINGS: SiteSettingDefinition[] = [
   // AI
-  { key: 'OPENAI_API_KEY', label: 'OpenAI API key', category: 'ai', secret: true },
+  {
+    key: 'ANTHROPIC_API_KEY',
+    label: 'Ключ Claude (ИИ-ассистент)',
+    category: 'ai',
+    secret: true,
+    placeholder: 'sk-ant-...',
+  },
+  // Still used for AI image generation, which has no Claude equivalent.
+  {
+    key: 'OPENAI_API_KEY',
+    label: 'Ключ OpenAI (генерация изображений)',
+    category: 'ai',
+    secret: true,
+  },
 
   // Email delivery
   {

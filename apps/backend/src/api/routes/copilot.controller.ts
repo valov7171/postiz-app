@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import {
   CopilotRuntime,
-  OpenAIAdapter,
+  AnthropicAdapter,
   copilotRuntimeNodeHttpEndpoint,
 } from '@copilotkit/runtime';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
@@ -48,10 +48,12 @@ export class CopilotController {
   @CheckPolicies([AuthorizationActions.Create, Sections.AI])
   chatAgent(@Req() req: Request, @Res() res: Response) {
     if (
-      process.env.OPENAI_API_KEY === undefined ||
-      process.env.OPENAI_API_KEY === ''
+      process.env.ANTHROPIC_API_KEY === undefined ||
+      process.env.ANTHROPIC_API_KEY === ''
     ) {
-      Logger.warn('OpenAI API key not set, chat functionality will not work');
+      Logger.warn(
+        'Claude (ANTHROPIC_API_KEY) not set, chat functionality will not work'
+      );
       return;
     }
 
@@ -59,8 +61,8 @@ export class CopilotController {
       endpoint: '/copilot/chat',
       cors: copilotCors(),
       runtime: new CopilotRuntime(),
-      serviceAdapter: new OpenAIAdapter({
-        model: 'gpt-6.2-sol',
+      serviceAdapter: new AnthropicAdapter({
+        model: 'claude-opus-4-8',
       }),
     });
 
@@ -75,10 +77,12 @@ export class CopilotController {
     @GetOrgFromRequest() organization: Organization
   ) {
     if (
-      process.env.OPENAI_API_KEY === undefined ||
-      process.env.OPENAI_API_KEY === ''
+      process.env.ANTHROPIC_API_KEY === undefined ||
+      process.env.ANTHROPIC_API_KEY === ''
     ) {
-      Logger.warn('OpenAI API key not set, chat functionality will not work');
+      Logger.warn(
+        'Claude (ANTHROPIC_API_KEY) not set, chat functionality will not work'
+      );
       return;
     }
     const mastra = await this._mastraService.mastra();
@@ -105,8 +109,8 @@ export class CopilotController {
       endpoint: '/copilot/agent',
       cors: copilotCors(),
       runtime,
-      serviceAdapter: new OpenAIAdapter({
-        model: 'gpt-6.2-sol',
+      serviceAdapter: new AnthropicAdapter({
+        model: 'claude-opus-4-8',
       }),
     });
 

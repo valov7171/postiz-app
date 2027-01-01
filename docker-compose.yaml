@@ -93,6 +93,9 @@ services:
       # SENTRY_SPOTLIGHT: '1'
 
       # === Misc Settings
+      # Claude (Anthropic) powers the AI assistant (chat, post generator, captions).
+      ANTHROPIC_API_KEY: ''
+      # Still used only for AI image generation (no Claude equivalent).
       OPENAI_API_KEY: ''
       # Only this OAuth client can receive verified user email claims via OIDC.
       OPENAI_OAUTH_CLIENT_ID: ''
