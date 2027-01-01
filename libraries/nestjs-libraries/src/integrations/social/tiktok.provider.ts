@@ -39,7 +39,13 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
   isBetweenSteps = false;
   convertToJPEG = true;
   scopes = [
-    'video.list',
+    // 'video.list' removed (SailTok): it requires TikTok's "Display API"
+    // product, which is not available to this app, so TikTok never grants it
+    // and checkScopes() rejected every connect with "Missing required
+    // permissions" (both sandbox and live). It is read-only access to the
+    // user's existing videos, which the scheduler/publisher does not need -
+    // only optional analytics (video/list, video/query) used it, and those
+    // now fail soft (see analytics()/missing()/postAnalytics()/releaseUrl()).
     'user.info.basic',
     'video.publish',
     'video.upload',
@@ -1288,28 +1294,36 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
   }
 
   async releaseUrl(accessToken: string, releaseId: string) {
-    const data = await (
-      await this.fetch(
-        'https://open.tiktokapis.com/v2/video/query/?fields=id,share_url',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({
-            filters: {
-              video_ids: [releaseId],
+    // video/query needs the 'video.list' scope, which this app cannot obtain
+    // (no Display API product), so this call 403s. It only fetches an optional
+    // clean share_url, so fail soft and return undefined instead of throwing.
+    try {
+      const data = await (
+        await this.fetch(
+          'https://open.tiktokapis.com/v2/video/query/?fields=id,share_url',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${accessToken}`,
             },
-          }),
-        }
-      )
-    ).json();
+            body: JSON.stringify({
+              filters: {
+                video_ids: [releaseId],
+              },
+            }),
+          }
+        )
+      ).json();
 
-    // share_url carries tracking params (the app's client key among them)
-    return data?.data?.videos?.[0]?.share_url?.split('?')[0] as
-      | string
-      | undefined;
+      // share_url carries tracking params (the app's client key among them)
+      return data?.data?.videos?.[0]?.share_url?.split('?')[0] as
+        | string
+        | undefined;
+    } catch (err) {
+      console.error('Error fetching TikTok share_url:', err);
+      return undefined;
+    }
   }
 
   async postAnalytics(
