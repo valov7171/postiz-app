@@ -40,6 +40,7 @@ import NotificationComponent from '@gitroom/frontend/components/notifications/no
 import { OrganizationSelector } from '@gitroom/frontend/components/layout/organization.selector';
 import { StreakComponent } from '@gitroom/frontend/components/layout/streak.component';
 import { PreConditionComponent } from '@gitroom/frontend/components/layout/pre-condition.component';
+import { CabinetGate } from '@gitroom/frontend/components/layout/cabinet.gate';
 import { AttachToFeedbackIcon } from '@gitroom/frontend/components/new-layout/sentry.feedback.component';
 import { FirstBillingComponent } from '@gitroom/frontend/components/billing/first.billing.component';
 import { TrialTracker } from '@gitroom/frontend/components/layout/gtm.component';
@@ -97,6 +98,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
             <MediaSettingsLayout />
             <ShowPostSelector />
             <PreConditionComponent />
+            <CabinetGate />
             <NewSubscription />
             <ContinueProvider />
             <div

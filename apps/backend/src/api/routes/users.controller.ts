@@ -23,6 +23,8 @@ import { getCookieUrlFromDomain } from '@gitroom/helpers/subdomain/subdomain.man
 import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { ApiTags } from '@nestjs/swagger';
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
+import { ModerationService } from '@gitroom/nestjs-libraries/database/prisma/moderation/moderation.service';
+import { SelfAccountTypeDto } from '@gitroom/nestjs-libraries/dtos/moderation/moderation.dto';
 import { UserDetailDto } from '@gitroom/nestjs-libraries/dtos/users/user.details.dto';
 import { EmailNotificationsDto } from '@gitroom/nestjs-libraries/dtos/users/email-notifications.dto';
 import { TimezoneDto } from '@gitroom/nestjs-libraries/dtos/users/timezone.dto';
@@ -47,7 +49,8 @@ export class UsersController {
     private _authService: AuthService,
     private _orgService: OrganizationService,
     private _userService: UsersService,
-    private _trackService: TrackService
+    private _trackService: TrackService,
+    private _moderationService: ModerationService
   ) {}
 
   @Get('/chatbase-token')
@@ -262,6 +265,23 @@ export class UsersController {
     @Body() body: TimezoneDto
   ) {
     return this._userService.updateTimezone(user.id, body);
+  }
+
+  // Self-service cabinet choice: the logged-in user picks their own account
+  // type (ADVERTISER | BLOGGER) and can switch it at any time. The user id is
+  // taken from the session, never from the body. Reuses the audited moderation
+  // write (actor == target, logged as SET_TYPE), and returns no user object.
+  @Post('/self/account-type')
+  async setSelfAccountType(
+    @GetUserFromRequest() user: User,
+    @Body() body: SelfAccountTypeDto
+  ) {
+    await this._moderationService.setAccountType(
+      user.id,
+      user.id,
+      body.accountType
+    );
+    return { success: true };
   }
 
   @Post('/api-key/rotate')

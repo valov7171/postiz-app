@@ -87,6 +87,7 @@ export const SettingsPopup: FC<{
   const list = useMemo(() => {
     const arr = [];
     arr.push({ tab: 'global_settings', label: t('global_settings', 'Global Settings') });
+    arr.push({ tab: 'cabinet', label: t('cabinet', 'Cabinet') });
     // Populate tabs based on user permissions
     if (
       user?.tier?.public_api &&
@@ -177,6 +178,32 @@ export const SettingsPopup: FC<{
               {tab === 'global_settings' && (
                 <div>
                   <GlobalSettings />
+                </div>
+              )}
+              {tab === 'cabinet' && (
+                <div className="flex flex-col gap-[16px] text-textColor">
+                  <div className="text-[18px] font-[600]">
+                    {t('cabinet', 'Cabinet')}
+                  </div>
+                  <div className="text-[14px] text-textItemBlur">
+                    {t('current_cabinet', 'Current cabinet')}:{' '}
+                    <span className="text-textColor font-[600]">
+                      {(user as any)?.accountType === 'ADVERTISER'
+                        ? t('advertiser', 'Advertiser')
+                        : (user as any)?.accountType === 'BLOGGER'
+                        ? t('blogger', 'Blogger')
+                        : t('not_chosen_yet', 'Not chosen yet')}
+                    </span>
+                  </div>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => (window.location.href = '/cabinet')}
+                      className="h-[42px] px-[18px] rounded-[12px] bg-forth text-white font-[700] text-[14px] inline-flex items-center gap-[9px] cursor-pointer hover:brightness-110"
+                    >
+                      {t('switch_cabinet', 'Switch cabinet')}
+                    </button>
+                  </div>
                 </div>
               )}
               {tab === 'teams' &&

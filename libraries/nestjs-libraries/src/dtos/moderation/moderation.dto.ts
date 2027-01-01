@@ -28,3 +28,12 @@ export class SetAccountTypeDto {
   @IsIn(ACCOUNT_TYPES)
   accountType: AccountTypeValue | null;
 }
+
+// Self-service: the logged-in user picks their own cabinet (no userId in the
+// body — the controller takes it from the session). A concrete type is
+// required, so it cannot be cleared to null from here.
+export class SelfAccountTypeDto {
+  @IsString()
+  @IsIn(ACCOUNT_TYPES)
+  accountType: AccountTypeValue;
+}

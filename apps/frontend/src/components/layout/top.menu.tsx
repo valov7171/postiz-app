@@ -19,8 +19,14 @@ interface MenuItemInterface {
 export const useMenuItem = () => {
   const { isGeneral, automations } = useVariables();
   const t = useT();
+  const user = useUser();
+  const accountType = (user as any)?.accountType as
+    | 'ADVERTISER'
+    | 'BLOGGER'
+    | null
+    | undefined;
 
-  const firstMenu = [
+  const bloggerFirstMenu = [
     {
       name: isGeneral ? t('calendar', 'Calendar') : t('launches', 'Launches'),
       icon: (
@@ -123,6 +129,95 @@ export const useMenuItem = () => {
         </svg>
       ),
       path: '/media',
+    },
+  ] satisfies MenuItemInterface[] as MenuItemInterface[];
+
+  // Advertiser cabinet — same mechanism underneath, different entry points.
+  const advertiserFirstMenu = [
+    {
+      name: t('campaigns', 'Campaigns'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <path
+            d="M3 21V9l9-6 9 6v12M9 21v-6h6v6"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/campaigns',
+    },
+    {
+      name: t('bloggers', 'Bloggers'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <circle cx="9" cy="8" r="3.2" stroke="currentColor" strokeWidth="1.7" />
+          <path
+            d="M3 20a6 6 0 0112 0M16.5 5.2a3.2 3.2 0 010 5.6M21 20a6 6 0 00-4.5-5.8"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/bloggers',
+    },
+    {
+      name: t('budget', 'Budget'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <path
+            d="M3 7h18v12H3zM3 11h18M7 15h4"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/budget',
+    },
+    {
+      name: t('reports', 'Reports'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="19"
+          viewBox="0 0 20 19"
+          fill="none"
+        >
+          <path
+            d="M18.5 18H3.01111C2.48217 18 2.2177 18 2.01568 17.8971C1.83797 17.8065 1.69349 17.662 1.60294 17.4843C1.5 17.2823 1.5 17.0178 1.5 16.4889V1M18.5 4.77778L13.3676 9.91019C13.1806 10.0972 13.0871 10.1907 12.9793 10.2257C12.8844 10.2565 12.7823 10.2565 12.6874 10.2257C12.5796 10.1907 12.4861 10.0972 12.2991 9.91019L10.5343 8.14537C10.3472 7.95836 10.2537 7.86486 10.1459 7.82982C10.0511 7.79901 9.94892 7.79901 9.85407 7.82982C9.74625 7.86486 9.65275 7.95836 9.46574 8.14537L5.27778 12.3333M18.5 4.77778H14.7222M18.5 4.77778V8.55556"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/reports',
     },
   ] satisfies MenuItemInterface[] as MenuItemInterface[];
 
@@ -283,8 +378,11 @@ export const useMenuItem = () => {
     },
   ] satisfies MenuItemInterface[] as MenuItemInterface[];
 
+  const firstMenu =
+    accountType === 'ADVERTISER' ? advertiserFirstMenu : bloggerFirstMenu;
+
   return {
-    all: [...firstMenu, ...secondMenu],
+    all: [...bloggerFirstMenu, ...advertiserFirstMenu, ...secondMenu],
     firstMenu,
     secondMenu,
   };
