@@ -412,13 +412,16 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
       this.checkScopes(this.scopes, grantedScopes);
     }
 
-    const {
-      data: {
-        user: { avatar_url, display_name, open_id, username },
-      },
-    } = await (
+    // TikTok /user/info/: request only the user.info.basic fields (open_id,
+    // avatar_url, display_name). username/union_id need extra grants, and a
+    // sandbox/permission gap on them makes TikTok return no `user` object at
+    // all — which crashed the connect on `user.avatar_url`. Read defensively
+    // with fallbacks so a partial profile still connects, and log the raw body
+    // when the user object is missing so any remaining shape issue is visible.
+    // (SailTok)
+    const userInfoResponse = await (
       await fetch(
-        'https://open.tiktokapis.com/v2/user/info/?fields=open_id,avatar_url,display_name,union_id,username',
+        'https://open.tiktokapis.com/v2/user/info/?fields=open_id,avatar_url,display_name',
         {
           method: 'GET',
           headers: {
@@ -428,14 +431,24 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
       )
     ).json();
 
+    const user = userInfoResponse?.data?.user;
+    if (!user?.open_id) {
+      console.error(
+        '[SailTok] TikTok user/info returned no user — raw=' +
+          JSON.stringify(userInfoResponse)
+      );
+    }
+
+    const { avatar_url, display_name, open_id, username } = user || {};
+
     return {
-      id: open_id.replace(/-/g, ''),
-      name: display_name,
+      id: String(open_id || '').replace(/-/g, ''),
+      name: display_name || username || 'TikTok',
       accessToken: access_token,
       refreshToken: refresh_token,
       expiresIn: Math.min(Number(expires_in) || 7200, 7200),
-      picture: avatar_url,
-      username: username,
+      picture: avatar_url || '',
+      username: username || '',
     };
   }
 
