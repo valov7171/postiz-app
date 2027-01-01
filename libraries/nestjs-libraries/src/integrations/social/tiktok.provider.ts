@@ -398,16 +398,27 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
 
     // TikTok's token response returns the granted scopes as one string and
     // may pad them with a space after each comma; checkScopes() compares by
-    // exact string, so a padded ' video.upload' looks missing and wrongly
-    // throws NotEnoughScopes even though connect granted exactly this.scopes.
-    // Normalise (split on the real separator, trim) before the check (SailTok).
-    this.checkScopes(
-      this.scopes,
-      (scope || '')
-        .split((scope || '').indexOf(',') > -1 ? ',' : ' ')
-        .map((s: string) => s.trim())
-        .filter(Boolean)
-    );
+    // exact string, so normalise (split on the real separator, trim) first.
+    const grantedScopes = (scope || '')
+      .split((scope || '').indexOf(',') > -1 ? ',' : ' ')
+      .map((s: string) => s.trim())
+      .filter(Boolean);
+    try {
+      this.checkScopes(this.scopes, grantedScopes);
+    } catch (scopeError) {
+      // Diagnostics (SailTok): when connect is rejected for "not enough
+      // scopes", log what was required vs what TikTok actually returned in
+      // token.scope, so a sandbox/live scope mismatch is visible in the logs.
+      console.error(
+        '[SailTok] TikTok checkScopes failed — required=' +
+          JSON.stringify(this.scopes) +
+          ' rawTokenScope=' +
+          JSON.stringify(scope) +
+          ' granted=' +
+          JSON.stringify(grantedScopes)
+      );
+      throw scopeError;
+    }
 
     const {
       data: {
