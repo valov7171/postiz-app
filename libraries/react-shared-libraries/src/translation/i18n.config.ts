@@ -1,8 +1,11 @@
-export const fallbackLng = 'en';
+// SailTok is a Russian-first product: new users (no language cookie) open in
+// Russian, and untranslated keys fall back to Russian. The switcher still lets
+// anyone pick another language.
+export const fallbackLng = 'ru';
 export const languages = [
   fallbackLng,
+  'en',
   'he',
-  'ru',
   'zh',
   'fr',
   'es',

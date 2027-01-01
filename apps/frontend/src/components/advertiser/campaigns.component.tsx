@@ -123,7 +123,7 @@ export const CampaignsComponent: FC = () => {
           <div>{t('campaign', 'Campaign')}</div>
           <div>{t('format', 'Format')}</div>
           <div>{t('period', 'Period')}</div>
-          <div>{t('status', 'Status')}</div>
+          <div>{t('status_col', 'Status')}</div>
         </div>
         {rows.map((r, i) => (
           <div
