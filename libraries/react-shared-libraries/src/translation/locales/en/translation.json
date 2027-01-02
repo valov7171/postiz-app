@@ -466,6 +466,7 @@
   "mutual_follow_friends": "Mutual follow friends",
   "follower_of_creator": "Follower of creator",
   "self_only": "Self only",
+  "tiktok_unaudited_privacy_note": "While this TikTok app is in review, posts are published as private (visible only to you). More visibility options become available once TikTok approves the app.",
   "post_content_directly_to_tiktok": "Post content directly to TikTok",
   "upload_content_to_tiktok_without_posting": "Upload content to TikTok without posting it",
   "choose_upload_without_posting_description": "Choose upload without posting if you want to review and edit your content within TikTok's app before publishing. This gives you access to TikTok's built-in editing tools and lets you make final adjustments before posting. The additional settings are only available when posting directly to TikTok.",

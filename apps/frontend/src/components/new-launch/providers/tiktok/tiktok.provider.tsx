@@ -2,6 +2,7 @@
 
 import {
   FC,
+  useEffect,
   useMemo,
 } from 'react';
 import {
@@ -20,10 +21,22 @@ import { TiktokPreview } from '@gitroom/frontend/components/new-launch/providers
 import { TikTokMusicSelector } from '@gitroom/frontend/components/new-launch/providers/tiktok/tiktok.music';
 import { TikTokLocationSelector } from '@gitroom/frontend/components/new-launch/providers/tiktok/tiktok.location';
 
+// This TikTok app is not audited yet. The Content Posting API then rejects any
+// public privacy level with "privacy_level_option_mismatch", so the form offers
+// only SELF_ONLY (private) and defaults to it — matching the backend, which also
+// defaults a missing privacy_level to SELF_ONLY. After TikTok approves the app,
+// flip TIKTOK_APP_AUDITED to restore the full list.
+const TIKTOK_APP_AUDITED = false;
+const TIKTOK_AUDITED_ONLY_LEVELS = [
+  'PUBLIC_TO_EVERYONE',
+  'MUTUAL_FOLLOW_FRIENDS',
+  'FOLLOWER_OF_CREATOR',
+];
+
 const TikTokSettings: FC<{
   values?: any;
 }> = (props) => {
-  const { watch, register } = useSettings();
+  const { watch, register, setValue } = useSettings();
   const { value, integration } = useIntegration();
   const t = useT();
 
@@ -66,23 +79,43 @@ const TikTokSettings: FC<{
   }, [hasMedia, isUploadMode, isVideo, t]);
 
   const privacyLevel = [
-    {
-      value: 'PUBLIC_TO_EVERYONE',
-      label: t('public_to_everyone', 'Public to everyone'),
-    },
-    {
-      value: 'MUTUAL_FOLLOW_FRIENDS',
-      label: t('mutual_follow_friends', 'Mutual follow friends'),
-    },
-    {
-      value: 'FOLLOWER_OF_CREATOR',
-      label: t('follower_of_creator', 'Follower of creator'),
-    },
+    ...(TIKTOK_APP_AUDITED
+      ? [
+          {
+            value: 'PUBLIC_TO_EVERYONE',
+            label: t('public_to_everyone', 'Public to everyone'),
+          },
+          {
+            value: 'MUTUAL_FOLLOW_FRIENDS',
+            label: t('mutual_follow_friends', 'Mutual follow friends'),
+          },
+          {
+            value: 'FOLLOWER_OF_CREATOR',
+            label: t('follower_of_creator', 'Follower of creator'),
+          },
+        ]
+      : []),
     {
       value: 'SELF_ONLY',
       label: t('self_only', 'Self only'),
     },
   ];
+
+  // Coerce a stored public level that this unaudited app can no longer use
+  // (e.g. a draft saved before the restriction) back to SELF_ONLY, so the value
+  // that reaches the backend is always one TikTok will accept.
+  const privacy_level = watch('privacy_level');
+  useEffect(() => {
+    if (
+      !TIKTOK_APP_AUDITED &&
+      TIKTOK_AUDITED_ONLY_LEVELS.includes(privacy_level)
+    ) {
+      setValue('privacy_level', 'SELF_ONLY', {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+    }
+  }, [privacy_level, setValue]);
   const contentPostingMethod = [
     {
       value: 'DIRECT_POST',
@@ -138,16 +171,23 @@ const TikTokSettings: FC<{
           label={t('label_who_can_see_this_video', 'Who can see this video?')}
           disabled={isUploadMode}
           {...register('privacy_level', {
-            value: 'PUBLIC_TO_EVERYONE',
+            value: privacyLevel[0].value,
           })}
         >
-          <option value="">{t('select', 'Select')}</option>
           {privacyLevel.map((item) => (
             <option key={item.value} value={item.value}>
               {item.label}
             </option>
           ))}
         </Select>
+        {!TIKTOK_APP_AUDITED && (
+          <div className="text-[14px] mt-[10px] text-balance">
+            {t(
+              'tiktok_unaudited_privacy_note',
+              'While this TikTok app is in review, posts are published as private (visible only to you). More visibility options become available once TikTok approves the app.'
+            )}
+          </div>
+        )}
       </div>
       <div className="text-[14px] mt-[10px] mb-[18px] text-balance">
         {t(
