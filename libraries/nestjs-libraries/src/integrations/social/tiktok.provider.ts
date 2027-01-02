@@ -643,8 +643,12 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
             ? { title: firstPost.message }
             : {}),
           ...(isPhoto ? { description: firstPost.message } : {}),
-          privacy_level:
-            firstPost.settings.privacy_level || 'PUBLIC_TO_EVERYONE',
+          // Default to SELF_ONLY, never public: an unaudited app (this one is
+          // unaudited) may not post publicly, so a missing privacy setting must
+          // not fall back to PUBLIC_TO_EVERYONE — TikTok rejects that with "App
+          // not approved for public posting". An explicit choice is still sent
+          // as-is. (SailTok)
+          privacy_level: firstPost.settings.privacy_level || 'SELF_ONLY',
           ...(isPhoto
             ? {}
             : { disable_duet: !this.assetBoolean(firstPost.settings.duet) }),
