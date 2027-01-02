@@ -629,7 +629,44 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
     }
   }
 
-  private buildTikokPostInfoBody(firstPost: PostDetails<TikTokDto>) {
+  // Ask TikTok which privacy levels this app+account may actually use and clamp
+  // the requested one to an allowed value. An unaudited app gets only SELF_ONLY
+  // (and maybe friends/followers) back — never PUBLIC_TO_EVERYONE — so the
+  // composer's default PUBLIC_TO_EVERYONE is downgraded here instead of failing
+  // the publish with "App not approved for public posting". An audited app that
+  // is cleared for public keeps the user's choice untouched. (SailTok)
+  private async resolveTikTokPrivacy(
+    firstPost: PostDetails<TikTokDto>,
+    accessToken: string
+  ): Promise<string> {
+    const requested = firstPost.settings.privacy_level || 'SELF_ONLY';
+    try {
+      const info = await (
+        await fetch(
+          'https://open.tiktokapis.com/v2/post/publish/creator_info/query/',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json; charset=UTF-8',
+              Authorization: `Bearer ${accessToken}`,
+            },
+          }
+        )
+      ).json();
+      const allowed: string[] = info?.data?.privacy_level_options || [];
+      if (allowed.length && !allowed.includes(requested)) {
+        return allowed.includes('SELF_ONLY') ? 'SELF_ONLY' : allowed[0];
+      }
+    } catch (err) {
+      // creator_info unreachable: keep the requested level rather than block.
+    }
+    return requested;
+  }
+
+  private buildTikokPostInfoBody(
+    firstPost: PostDetails<TikTokDto>,
+    privacyLevel?: string
+  ) {
     const isPhoto = !hasExtension(firstPost?.media?.[0]?.path, 'mp4');
     const method = this.contentPostingMethod(firstPost);
 
@@ -643,12 +680,11 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
             ? { title: firstPost.message }
             : {}),
           ...(isPhoto ? { description: firstPost.message } : {}),
-          // Default to SELF_ONLY, never public: an unaudited app (this one is
-          // unaudited) may not post publicly, so a missing privacy setting must
-          // not fall back to PUBLIC_TO_EVERYONE — TikTok rejects that with "App
-          // not approved for public posting". An explicit choice is still sent
-          // as-is. (SailTok)
-          privacy_level: firstPost.settings.privacy_level || 'SELF_ONLY',
+          // Privacy is resolved by resolveTikTokPrivacy (clamped to what the app
+          // is actually allowed to post), falling back to SELF_ONLY — never
+          // public — when nothing was passed. (SailTok)
+          privacy_level:
+            privacyLevel || firstPost.settings.privacy_level || 'SELF_ONLY',
           ...(isPhoto
             ? {}
             : { disable_duet: !this.assetBoolean(firstPost.settings.duet) }),
@@ -992,6 +1028,11 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
       ? undefined
       : await this.mediaSize(videoPath, 'tiktok-error-upload');
 
+    const privacyLevel = await this.resolveTikTokPrivacy(
+      firstPost,
+      accessToken
+    );
+
     const {
       data: { publish_id, upload_url },
     } = await (
@@ -1007,7 +1048,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
             Authorization: `Bearer ${accessToken}`,
           },
           body: JSON.stringify({
-            ...this.buildTikokPostInfoBody(firstPost),
+            ...this.buildTikokPostInfoBody(firstPost, privacyLevel),
             ...this.buildTikokSourceInfoBody(firstPost, videoSize),
           }),
         }
