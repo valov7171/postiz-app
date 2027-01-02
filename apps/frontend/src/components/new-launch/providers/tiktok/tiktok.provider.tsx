@@ -199,7 +199,12 @@ const TikTokSettings: FC<{
       <Select
         label={t('label_content_posting_method', 'Content posting method')}
         {...register('content_posting_method', {
-          value: 'DIRECT_POST',
+          // Unaudited app: default to UPLOAD (content lands in the account's
+          // TikTok drafts). Direct post hits TikTok's audit gate ("App not
+          // approved for public posting") regardless of privacy level, so make
+          // the path that actually works the default until the app is audited;
+          // flip TIKTOK_APP_AUDITED to restore direct posting. (SailTok)
+          value: TIKTOK_APP_AUDITED ? 'DIRECT_POST' : 'UPLOAD',
         })}
       >
         <option value="">{t('select', 'Select')}</option>
