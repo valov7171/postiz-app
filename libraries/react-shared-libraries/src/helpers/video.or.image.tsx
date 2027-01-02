@@ -7,13 +7,20 @@ export const VideoOrImage: FC<{
   isContain?: boolean;
   imageClassName?: string;
   videoClassName?: string;
+  // Lets a non-autoplay caller (e.g. a calendar thumbnail grid) ask the browser
+  // to load just enough to paint the first frame, instead of a black box.
+  // Omitted => unchanged behaviour. (SailTok)
+  preload?: 'none' | 'metadata' | 'auto';
 }> = (props) => {
-  const { src, autoplay, isContain, imageClassName, videoClassName } = props;
+  const { src, autoplay, isContain, imageClassName, videoClassName, preload } =
+    props;
   if (hasExtension(src, 'mp4')) {
     return (
       <video
         src={src}
         autoPlay={autoplay}
+        preload={preload}
+        playsInline={true}
         className={clsx('w-full h-full', videoClassName)}
         muted={true}
         loop={true}
