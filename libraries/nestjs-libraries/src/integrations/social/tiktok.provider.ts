@@ -639,6 +639,15 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
     firstPost: PostDetails<TikTokDto>,
     accessToken: string
   ): Promise<string> {
+    // Unaudited TikTok apps can only post SELF_ONLY, but sandbox creator_info
+    // sometimes still lists PUBLIC_TO_EVERYONE as allowed, so the publish
+    // endpoint rejects it anyway ("App not approved for public posting"). This
+    // env flag forces the only level an unaudited app can actually use until the
+    // app is audited; clear TIKTOK_FORCE_PRIVATE afterwards to let the
+    // creator_info clamp below decide again. (SailTok)
+    if (process.env.TIKTOK_FORCE_PRIVATE === 'true') {
+      return 'SELF_ONLY';
+    }
     const requested = firstPost.settings.privacy_level || 'SELF_ONLY';
     try {
       const info = await (
@@ -654,10 +663,21 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
         )
       ).json();
       const allowed: string[] = info?.data?.privacy_level_options || [];
+      // Diagnostic (SailTok): shows what creator_info actually permits vs what
+      // the post asked for, so the clamp's behaviour is visible in the logs.
+      console.log(
+        '[SailTok] TikTok privacy allowed=' +
+          JSON.stringify(allowed) +
+          ' requested=' +
+          requested
+      );
       if (allowed.length && !allowed.includes(requested)) {
         return allowed.includes('SELF_ONLY') ? 'SELF_ONLY' : allowed[0];
       }
-    } catch (err) {
+    } catch (err: any) {
+      console.error(
+        '[SailTok] TikTok creator_info failed: ' + (err?.message || err)
+      );
       // creator_info unreachable: keep the requested level rather than block.
     }
     return requested;
