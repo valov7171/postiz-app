@@ -67,16 +67,24 @@ export const TiktokPreview: FC<{
   });
   return (
     <div className="p-[15px] absolute left-0 top-0 w-full h-full flex justify-center bg-newBgColorInner">
-      <div className="relative">
+      <div className="relative h-full">
         <SliderComponent
           list={renderContent?.[0]?.images.map((image, index) => (
             <a
               key={`image_${index}`}
-              className="flex-1"
+              className="block w-full h-full"
               href={mediaDir.set(image.path)}
               target="_blank"
             >
-              <VideoOrImage autoplay={true} src={mediaDir.set(image.path)} />
+              {/* Fill the 9:16 frame with the real first frame of the clip
+                  (muted autoplay shows it), cropped like a TikTok feed — no
+                  letterbox bands, no oversized placeholder. (SailTok) */}
+              <VideoOrImage
+                autoplay={true}
+                src={mediaDir.set(image.path)}
+                videoClassName="object-cover"
+                imageClassName="object-cover"
+              />
             </a>
           ))}
           className="h-full bg-black aspect-[calc(9/16)] rounded-[3px] overflow-hidden"
