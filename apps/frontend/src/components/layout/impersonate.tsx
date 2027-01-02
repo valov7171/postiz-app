@@ -1656,6 +1656,9 @@ export const Impersonate = () => {
   const [name, setName] = useState('');
   const { isSecured, billingEnabled } = useVariables();
   const user = useUser();
+  // Панель администратора скрыта по умолчанию (чистый/демо-вид):
+  // раскрывается по клику на «Админ», сворачивается крестиком.
+  const [adminOpen, setAdminOpen] = useState(false);
   const load = useCallback(async () => {
     if (!name) {
       return [];
@@ -1716,12 +1719,41 @@ export const Impersonate = () => {
       []
     );
   }, [data]);
+  // Свёрнутый вид: одна спокойная кнопка «Админ» справа, без пёстрого ряда.
+  if (!user?.impersonate && !adminOpen) {
+    return (
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={() => setAdminOpen(true)}
+          title="Панель администратора"
+          className="flex items-center gap-[6px] px-[10px] py-[5px] rounded-[6px] bg-white/5 hover:bg-white/10 border border-input text-textColor/50 hover:text-textColor text-[12px] leading-[16px] cursor-pointer transition-colors"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          Админ
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="bg-forth h-[52px] mobile:h-auto mobile:py-[8px] mobile:px-[8px] flex justify-center items-center border-input border rounded-[8px] text-white">
         <div
           className={`relative flex flex-col ${
-            user?.impersonate ? 'w-full px-[20px] mobile:px-0' : 'w-[600px] mobile:w-full'
+            user?.impersonate ? 'w-full px-[20px] mobile:px-0' : 'w-full px-[20px] mobile:px-0'
           }`}
         >
           <div className="relative z-[1]">
@@ -1762,6 +1794,13 @@ export const Impersonate = () => {
                 <ViewStats />
                 <ViewModeration />
                 <ViewSiteSettings />
+                <div
+                  className={ADMIN_BAR_BUTTON}
+                  onClick={() => setAdminOpen(false)}
+                  title="Скрыть панель администратора"
+                >
+                  ✕
+                </div>
               </div>
             )}
           </div>
