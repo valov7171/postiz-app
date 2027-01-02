@@ -31,6 +31,8 @@ const getCountryCodeForFlag = (languageCode: string) => {
   if (languageCode === 'ja') return 'JP';
   if (languageCode === 'ko') return 'KR';
   if (languageCode === 'vi') return 'VN';
+  // 'bn' as a country code is Brunei; the Bengali language belongs to Bangladesh
+  if (languageCode === 'bn') return 'BD';
 
   // Check if language code itself is a valid country code
   try {
