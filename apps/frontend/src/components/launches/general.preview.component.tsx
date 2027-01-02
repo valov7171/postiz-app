@@ -127,7 +127,11 @@ export const GeneralPreviewComponent: FC<{
               {!!value?.images?.length && (
                 <div
                   className={clsx(
-                    'w-full rounded-[16px] overflow-hidden mt-[12px]',
+                    // Cap the media height so a vertical (9:16) clip can't blow
+                    // up to fill the whole preview column; letterbox it on the
+                    // panel background and center it instead. Generic — applies
+                    // to every network's preview.
+                    'w-full rounded-[16px] overflow-hidden mt-[12px] max-h-[420px] bg-newBgColor items-stretch justify-center',
                     value?.images?.length > 3
                       ? 'grid grid-cols-2 gap-[4px]'
                       : 'flex gap-[4px]'
@@ -136,13 +140,16 @@ export const GeneralPreviewComponent: FC<{
                   {value.images.map((image, index) => (
                     <a
                       key={`image_${index}`}
-                      className="flex-1"
+                      className="flex-1 flex items-center justify-center min-h-0 max-h-[420px] overflow-hidden"
                       href={mediaDir.set(image.path)}
                       target="_blank"
                     >
                       <VideoOrImage
                         autoplay={true}
+                        isContain={true}
                         src={mediaDir.set(image.path)}
+                        imageClassName="max-h-[420px] object-contain"
+                        videoClassName="max-h-[420px] object-contain"
                       />
                     </a>
                   ))}
