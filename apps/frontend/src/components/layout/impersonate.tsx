@@ -579,7 +579,7 @@ const ManageBilling = () => {
 
   return (
     <div
-      className="px-[10px] rounded-[4px] bg-red-700 text-white cursor-pointer whitespace-nowrap"
+      className={ADMIN_BAR_BUTTON}
       onClick={handleClick}
     >
       {t('manage_billing', 'Manage Billing')}
@@ -828,6 +828,12 @@ const AddAnnouncementModal: FC<{ close: () => void }> = ({ close }) => {
   );
 };
 
+// Superadmin bar: one calm, uniform chip for every admin action, instead of a
+// row of rainbow-coloured buttons. Translucent on the teal bar — premium,
+// equal-weight, readable in light and dark. (SailTok)
+const ADMIN_BAR_BUTTON =
+  'px-[10px] py-[4px] rounded-[6px] bg-white/10 hover:bg-white/20 border border-white/15 text-white text-[13px] leading-[20px] cursor-pointer whitespace-nowrap transition-colors';
+
 const AddAnnouncement = () => {
   const { openModal } = useModals();
   const t = useT();
@@ -841,7 +847,7 @@ const AddAnnouncement = () => {
 
   return (
     <div
-      className="px-[10px] rounded-[4px] bg-green-700 text-white cursor-pointer whitespace-nowrap"
+      className={ADMIN_BAR_BUTTON}
       onClick={handleClick}
     >
       {t('add_announcement', 'Add Announcement')}
@@ -1396,7 +1402,7 @@ const GrantCredits = () => {
 
   return (
     <div
-      className="px-[10px] rounded-[4px] bg-blue-600 text-white cursor-pointer whitespace-nowrap"
+      className={ADMIN_BAR_BUTTON}
       onClick={handleClick}
     >
       {t('ai_credits', 'AI Credits')}
@@ -1411,7 +1417,7 @@ const ViewErrors = () => {
   }, []);
   return (
     <div
-      className="px-[10px] rounded-[4px] bg-blue-700 text-white cursor-pointer whitespace-nowrap"
+      className={ADMIN_BAR_BUTTON}
       onClick={handleClick}
     >
       {t('view_errors', 'View Errors')}
@@ -1426,7 +1432,7 @@ const ViewStats = () => {
   }, []);
   return (
     <div
-      className="px-[10px] rounded-[4px] bg-purple-700 text-white cursor-pointer whitespace-nowrap"
+      className={ADMIN_BAR_BUTTON}
       onClick={handleClick}
     >
       {t('view_stats', 'View Stats')}
@@ -1441,7 +1447,7 @@ const ViewModeration = () => {
   }, []);
   return (
     <div
-      className="px-[10px] rounded-[4px] bg-green-700 text-white cursor-pointer whitespace-nowrap"
+      className={ADMIN_BAR_BUTTON}
       onClick={handleClick}
     >
       {t('moderation', 'Moderation')}
@@ -1456,7 +1462,7 @@ const ViewSiteSettings = () => {
   }, []);
   return (
     <div
-      className="px-[10px] rounded-[4px] bg-gray-700 text-white cursor-pointer whitespace-nowrap"
+      className={ADMIN_BAR_BUTTON}
       onClick={handleClick}
     >
       {t('site_settings', 'Site Settings')}
@@ -1478,7 +1484,7 @@ const ImportDebugPost = () => {
 
   return (
     <div
-      className="px-[10px] rounded-[4px] bg-yellow-600 text-white cursor-pointer whitespace-nowrap"
+      className={ADMIN_BAR_BUTTON}
       onClick={handleClick}
     >
       {t('import_debug_post', 'Import Debug Post')}
