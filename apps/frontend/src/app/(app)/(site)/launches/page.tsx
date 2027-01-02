@@ -1,5 +1,5 @@
 export const dynamic = 'force-dynamic';
-import { LaunchesComponent } from '@gitroom/frontend/components/launches/launches.component';
+import { LaunchesViewSwitch } from '@gitroom/frontend/components/blogger/launches.view.switch';
 import { Metadata } from 'next';
 import { isGeneralServerSide } from '@gitroom/helpers/utils/is.general.server.side';
 export const metadata: Metadata = {
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
   description: '',
 };
 export default async function Index() {
-  return <LaunchesComponent />;
+  return <LaunchesViewSwitch />;
 }
