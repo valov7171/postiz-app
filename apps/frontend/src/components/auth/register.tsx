@@ -130,6 +130,7 @@ export function RegisterAfter({
     billingEnabled,
   } = useVariables();
   const [loading, setLoading] = useState(false);
+  const [registrationClosed, setRegistrationClosed] = useState(false);
   const router = useRouter();
   const fireEvents = useFireEvents();
   const pixelsEnabled = usePixelsEnabled();
@@ -152,43 +153,54 @@ export function RegisterAfter({
   const fetchData = useFetch();
   const onSubmit: SubmitHandler<Inputs> = async (data) => {
     setLoading(true);
-    await fetchData('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify({
-        ...data,
-        datafast_visitor_id,
-        attribution: getAttribution(),
-        ...(pixelsEnabled ? { trackSignup: true } : {}),
-      }),
-    })
-      .then(async (response) => {
-        setLoading(false);
-        if (response.status === 200) {
-          fireEvents('register');
-          // the server sent the sign-up to the ads platforms
-          const { track } = await response.json().catch(() => ({}));
-          if (track) {
-            pixelEvent(TrackEnum.CompleteRegistration, undefined, track);
-          }
-          if (response.headers.get('activate') === 'true') {
-            router.push('/auth/activate');
-          } else {
-            router.push('/auth/login');
-          }
-        } else {
-          form.setError('email', {
-            message: await response.text(),
-          });
+    setRegistrationClosed(false);
+    try {
+      const response = await fetchData('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...data,
+          datafast_visitor_id,
+          attribution: getAttribution(),
+          ...(pixelsEnabled ? { trackSignup: true } : {}),
+        }),
+      });
+      if (response.status === 200) {
+        fireEvents('register');
+        // the server sent the sign-up to the ads platforms
+        const { track } = await response.json().catch(() => ({}));
+        if (track) {
+          pixelEvent(TrackEnum.CompleteRegistration, undefined, track);
         }
-      })
-      .catch((e) => {
+        if (response.headers.get('activate') === 'true') {
+          router.push('/auth/activate');
+        } else {
+          router.push('/auth/login');
+        }
+        return;
+      }
+      const message = await response.text().catch(() => '');
+      // Registration can be turned off server-side (DISABLE_REGISTRATION): the
+      // backend answers 400 with this text. Show a clear notice instead of a
+      // tiny field error so the button never looks stuck.
+      if (/registration is disabled/i.test(message)) {
+        setRegistrationClosed(true);
+      } else {
         form.setError('email', {
           message:
-            'General error: ' +
-            e.toString() +
-            '. Please check your browser console.',
+            message || getHelpfulReasonForRegistrationFailure(response.status),
         });
+      }
+    } catch (e: any) {
+      form.setError('email', {
+        message:
+          'General error: ' +
+          e?.toString() +
+          '. Please check your browser console.',
       });
+    } finally {
+      // Always clear the spinner, whatever the outcome.
+      setLoading(false);
+    }
   };
   return (
     <FormProvider {...form}>
@@ -282,12 +294,21 @@ export function RegisterAfter({
                 </a>
                 &nbsp;
               </div>
+              {registrationClosed && (
+                <div className="bg-tableBorder rounded-[10px] p-[14px] text-[14px] text-center text-balance mt-2">
+                  {t(
+                    'registration_temporarily_closed',
+                    'Registration is temporarily closed. Please try again later or sign in if you already have an account.'
+                  )}
+                </div>
+              )}
               <div className="text-center mt-6">
                 <div className="w-full flex">
                   <Button
                     type="submit"
                     className="flex-1 rounded-[10px] !h-[52px]"
                     loading={loading}
+                    disabled={registrationClosed}
                   >
                     {t('create_account', 'Create Account')}
                   </Button>
