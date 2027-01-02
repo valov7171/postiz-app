@@ -10,6 +10,7 @@ import {
 } from '@gitroom/frontend/components/launches/calendar.context';
 import { ListView } from '@gitroom/frontend/components/launches/calendar';
 import { NewPost } from '@gitroom/frontend/components/launches/new.post';
+import { BloggerChannelCheck } from '@gitroom/frontend/components/blogger/blogger.channel.check.component';
 
 // The blogger cabinet home. It is meant to feel like a phone app: the creator
 // opens it and sees their own clips as a wall of vertical 9:16 tiles (the same
@@ -27,7 +28,7 @@ export const BloggerHome = () => {
   );
 
   return (
-    <CalendarWeekProvider integrations={integrations || []}>
+    <CalendarWeekProvider integrations={sortedIntegrations}>
       <BloggerHomeInner hasChannels={sortedIntegrations.length > 0} />
     </CalendarWeekProvider>
   );
@@ -76,6 +77,8 @@ const BloggerHomeInner: FC<{ hasChannels: boolean }> = ({ hasChannels }) => {
             <NewPost />
           </div>
         )}
+        {/* secondary: "check your channel" (self-hides when the feature is off) */}
+        <BloggerChannelCheck />
       </div>
 
       {/* the wall of clips */}
