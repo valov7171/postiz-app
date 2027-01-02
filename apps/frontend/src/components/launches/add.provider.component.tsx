@@ -748,8 +748,11 @@ export const AddProviderComponent: FC<{
                   isMobile
                     ? 'flex-row h-[72px] p-[16px]'
                     : 'flex-col p-[10px] h-[100px] justify-center mobile:text-[13px] mobile:leading-[1.2]',
-                  'w-full text-[14px] rounded-[8px] bg-newTableHeader text-textColor relative items-center flex gap-[10px] cursor-pointer',
-                  'border border-transparent transition-all hover:bg-boxHover hover:border-btnPrimary hover:-translate-y-[1px]'
+                  // a visible, uniform card surface (same as the calendar cards)
+                  // so every platform reads as one framed tile instead of an
+                  // icon floating on the modal background
+                  'w-full text-[14px] rounded-[12px] bg-newColColor text-textColor relative items-center flex gap-[10px] cursor-pointer',
+                  'border border-newTableBorder transition-all hover:bg-boxHover hover:border-btnPrimary hover:-translate-y-[1px]'
                 )}
               >
                 <div>
