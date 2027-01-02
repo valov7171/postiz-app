@@ -4,6 +4,10 @@ import { ChangeEventHandler, FC, useCallback, useMemo, useState } from 'react';
 import useSWR, { useSWRConfig } from 'swr';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
+import {
+  useCabinetView,
+  isSuperAdminUser,
+} from '@gitroom/frontend/components/layout/use.cabinet.view';
 import { Select } from '@gitroom/react/form/select';
 import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
@@ -1656,9 +1660,10 @@ export const Impersonate = () => {
   const [name, setName] = useState('');
   const { isSecured, billingEnabled } = useVariables();
   const user = useUser();
-  // Панель администратора скрыта по умолчанию (чистый/демо-вид):
-  // раскрывается по клику на «Админ», сворачивается крестиком.
-  const [adminOpen, setAdminOpen] = useState(false);
+  // Платформенный бар — рабочее место админа. Показываем его ТОЛЬКО в админ-виде
+  // (суперадмин смотрит приложение «как юзер» в блогер/рекламодатель-виде — бара нет),
+  // либо всегда, пока идёт активный impersonate (чтобы не потерять выход из него).
+  const view = useCabinetView();
   const load = useCallback(async () => {
     if (!name) {
       return [];
@@ -1719,33 +1724,10 @@ export const Impersonate = () => {
       []
     );
   }, [data]);
-  // Свёрнутый вид: одна спокойная кнопка «Админ» справа, без пёстрого ряда.
-  if (!user?.impersonate && !adminOpen) {
-    return (
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={() => setAdminOpen(true)}
-          title="Панель администратора"
-          className="flex items-center gap-[6px] px-[10px] py-[5px] rounded-[6px] bg-white/5 hover:bg-white/10 border border-input text-textColor/50 hover:text-textColor text-[12px] leading-[16px] cursor-pointer transition-colors"
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-          </svg>
-          Админ
-        </button>
-      </div>
-    );
+  // В блогер/рекламодатель-виде платформенной панели нет вообще (если не идёт
+  // активный impersonate). Это и есть «смотреть как юзер» = вариант А владельца.
+  if (!user?.impersonate && !(isSuperAdminUser(user) && view === 'ADMIN')) {
+    return null;
   }
 
   return (
@@ -1794,13 +1776,6 @@ export const Impersonate = () => {
                 <ViewStats />
                 <ViewModeration />
                 <ViewSiteSettings />
-                <div
-                  className={ADMIN_BAR_BUTTON}
-                  onClick={() => setAdminOpen(false)}
-                  title="Скрыть панель администратора"
-                >
-                  ✕
-                </div>
               </div>
             )}
           </div>

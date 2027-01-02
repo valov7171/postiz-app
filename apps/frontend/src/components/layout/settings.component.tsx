@@ -19,6 +19,12 @@ import { useSWRConfig } from 'swr';
 import clsx from 'clsx';
 import { TeamsComponent } from '@gitroom/frontend/components/settings/teams.component';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
+import {
+  useCabinetView,
+  isSuperAdminUser,
+  setCabinetView,
+  CabinetView,
+} from '@gitroom/frontend/components/layout/use.cabinet.view';
 import { LogoutComponent } from '@gitroom/frontend/components/layout/logout.component';
 import { useSearchParams } from 'next/navigation';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
@@ -43,6 +49,8 @@ export const SettingsPopup: FC<{
   const toast = useToaster();
   const swr = useSWRConfig();
   const user = useUser();
+  const isAdmin = isSuperAdminUser(user);
+  const currentView = useCabinetView();
   const resolver = useMemo(() => {
     return classValidatorResolver(UserDetailDto);
   }, []);
@@ -185,25 +193,72 @@ export const SettingsPopup: FC<{
                   <div className="text-[18px] font-[600]">
                     {t('cabinet', 'Cabinet')}
                   </div>
-                  <div className="text-[14px] text-textItemBlur">
-                    {t('current_cabinet', 'Current cabinet')}:{' '}
-                    <span className="text-textColor font-[600]">
-                      {(user as any)?.accountType === 'ADVERTISER'
-                        ? t('advertiser', 'Advertiser')
-                        : (user as any)?.accountType === 'BLOGGER'
-                        ? t('blogger', 'Blogger')
-                        : t('not_chosen_yet', 'Not chosen yet')}
-                    </span>
-                  </div>
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => (window.location.href = '/cabinet')}
-                      className="h-[42px] px-[18px] rounded-[12px] bg-forth text-white font-[700] text-[14px] inline-flex items-center gap-[9px] cursor-pointer hover:brightness-110"
-                    >
-                      {t('switch_cabinet', 'Switch cabinet')}
-                    </button>
-                  </div>
+                  {isAdmin ? (
+                    <>
+                      <div className="text-[14px] text-textItemBlur">
+                        {t('current_cabinet', 'Current cabinet')}:{' '}
+                        <span className="text-textColor font-[600]">
+                          {currentView === 'ADMIN'
+                            ? t('admin', 'Admin')
+                            : currentView === 'ADVERTISER'
+                            ? t('advertiser', 'Advertiser')
+                            : t('blogger', 'Blogger')}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-[10px]">
+                        {(
+                          [
+                            ['ADMIN', t('admin', 'Admin'), '/admin/moderation'],
+                            ['BLOGGER', t('blogger', 'Blogger'), '/launches'],
+                            [
+                              'ADVERTISER',
+                              t('advertiser', 'Advertiser'),
+                              '/campaigns',
+                            ],
+                          ] as [CabinetView, string, string][]
+                        ).map(([v, label, home]) => (
+                          <button
+                            key={v}
+                            type="button"
+                            onClick={() => {
+                              setCabinetView(v);
+                              window.location.href = home;
+                            }}
+                            className={clsx(
+                              'h-[42px] px-[18px] rounded-[12px] font-[700] text-[14px] inline-flex items-center gap-[9px] cursor-pointer border transition-colors',
+                              currentView === v
+                                ? 'bg-forth text-white border-forth'
+                                : 'bg-newBgColorInner text-textColor border-newTableBorder hover:border-forth'
+                            )}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-[14px] text-textItemBlur">
+                        {t('current_cabinet', 'Current cabinet')}:{' '}
+                        <span className="text-textColor font-[600]">
+                          {(user as any)?.accountType === 'ADVERTISER'
+                            ? t('advertiser', 'Advertiser')
+                            : (user as any)?.accountType === 'BLOGGER'
+                            ? t('blogger', 'Blogger')
+                            : t('not_chosen_yet', 'Not chosen yet')}
+                        </span>
+                      </div>
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => (window.location.href = '/cabinet')}
+                          className="h-[42px] px-[18px] rounded-[12px] bg-forth text-white font-[700] text-[14px] inline-flex items-center gap-[9px] cursor-pointer hover:brightness-110"
+                        >
+                          {t('switch_cabinet', 'Switch cabinet')}
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
               {tab === 'teams' &&

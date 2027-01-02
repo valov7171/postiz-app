@@ -2,6 +2,7 @@
 
 import { FC, ReactNode } from 'react';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
+import { useCabinetView } from '@gitroom/frontend/components/layout/use.cabinet.view';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { MenuItem } from '@gitroom/frontend/components/new-layout/menu-item';
@@ -13,6 +14,9 @@ interface MenuItemInterface {
   role?: string[];
   hide?: boolean;
   requireBilling?: boolean;
+  // Platform-admin items (Billing / Teams) shown only in the ADMIN view, so the
+  // super admin's blogger/advertiser view stays a clean "as a user" view.
+  adminOnly?: boolean;
   onClick?: () => void;
 }
 
@@ -20,6 +24,7 @@ export const useMenuItem = () => {
   const { isGeneral, automations } = useVariables();
   const t = useT();
   const user = useUser();
+  const view = useCabinetView();
   const accountType = (user as any)?.accountType as
     | 'ADVERTISER'
     | 'BLOGGER'
@@ -221,6 +226,132 @@ export const useMenuItem = () => {
     },
   ] satisfies MenuItemInterface[] as MenuItemInterface[];
 
+  // Admin cabinet — the platform owner's own workspace (pages already exist under /admin).
+  const adminFirstMenu = [
+    {
+      name: t('admin_moderation', 'Moderation'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="21"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <path
+            d="M12 2.5l8 3v6c0 4.5-3 8-8 9.5-5-1.5-8-5-8-9.5v-6l8-3Z"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M8.5 12l2.4 2.4 4.6-4.8"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/admin/moderation',
+    },
+    {
+      name: t('admin_stats', 'Statistics'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="21"
+          height="21"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <path
+            d="M4 20V4M4 20h16M8 20v-6M12 20V9M16 20v-4M20 20v-9"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/admin/stats',
+    },
+    {
+      name: t('admin_site_settings', 'Site Settings'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="21"
+          height="21"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <path
+            d="M5 7h14M5 12h14M5 17h14"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="9" cy="7" r="2" fill="currentColor" stroke="none" />
+          <circle cx="15" cy="12" r="2" fill="currentColor" stroke="none" />
+          <circle cx="8" cy="17" r="2" fill="currentColor" stroke="none" />
+        </svg>
+      ),
+      path: '/admin/site-settings',
+    },
+    {
+      name: t('admin_errors', 'Errors'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="21"
+          height="21"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <path
+            d="M12 3.5 2.5 20h19L12 3.5ZM12 10v4M12 17h.01"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/admin/errors',
+    },
+    {
+      name: t('plans', 'Plans'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="21"
+          height="21"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <path
+            d="M3 8.5 11 3l8 5.5v8L11 22l-8-5.5v-8Z"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M11 12v6M11 12 3 8.5M11 12l8-3.5"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/billing',
+    },
+  ] satisfies MenuItemInterface[] as MenuItemInterface[];
+
   const secondMenu = [
     {
       name: t('affiliate', 'Affiliate'),
@@ -302,6 +433,7 @@ export const useMenuItem = () => {
       path: '/billing',
       role: ['ADMIN', 'SUPERADMIN'],
       requireBilling: true,
+      adminOnly: true,
     },
     {
       name: t('integrations', 'Integrations'),
@@ -346,6 +478,7 @@ export const useMenuItem = () => {
       ),
       path: '/settings?tab=teams',
       role: ['ADMIN', 'SUPERADMIN'],
+      adminOnly: true,
     },
     {
       name: t('settings', 'Settings'),
@@ -379,18 +512,28 @@ export const useMenuItem = () => {
   ] satisfies MenuItemInterface[] as MenuItemInterface[];
 
   const firstMenu =
-    accountType === 'ADVERTISER' ? advertiserFirstMenu : bloggerFirstMenu;
+    view === 'ADMIN'
+      ? adminFirstMenu
+      : view === 'ADVERTISER'
+      ? advertiserFirstMenu
+      : bloggerFirstMenu;
 
   return {
-    all: [...bloggerFirstMenu, ...advertiserFirstMenu, ...secondMenu],
+    all: [
+      ...bloggerFirstMenu,
+      ...advertiserFirstMenu,
+      ...adminFirstMenu,
+      ...secondMenu,
+    ],
     firstMenu,
     secondMenu,
+    view,
   };
 };
 
 export const TopMenu: FC = () => {
   const user = useUser();
-  const { firstMenu, secondMenu } = useMenuItem();
+  const { firstMenu, secondMenu, view } = useMenuItem();
   const { isGeneral, billingEnabled } = useVariables();
   return (
     <>
@@ -403,6 +546,9 @@ export const TopMenu: FC = () => {
             firstMenu
               .filter((f) => {
                 if (f.hide) {
+                  return false;
+                }
+                if (f.adminOnly && view !== 'ADMIN') {
                   return false;
                 }
                 if (f.requireBilling && !billingEnabled) {
@@ -431,6 +577,9 @@ export const TopMenu: FC = () => {
         {secondMenu
           .filter((f) => {
             if (f.hide) {
+              return false;
+            }
+            if (f.adminOnly && view !== 'ADMIN') {
               return false;
             }
             if (f.requireBilling && !billingEnabled) {
