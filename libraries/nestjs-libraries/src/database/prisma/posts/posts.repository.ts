@@ -380,8 +380,10 @@ export class PostsRepository {
             },
           };
 
+    // "published" and "all" also surface already-posted history, so they show
+    // the most recent first; the forward-looking lists stay ascending.
     const orderDirection: 'asc' | 'desc' =
-      stateFilter === 'published' ? 'desc' : 'asc';
+      stateFilter === 'published' || stateFilter === 'all' ? 'desc' : 'asc';
 
     const where = {
       AND: [
@@ -394,9 +396,11 @@ export class PostsRepository {
         },
       ],
       ...stateAndDate,
-      // Published posts were already posted (publishDate in the past), so fetch
-      // all of them; everything else stays upcoming. Ordering handles the rest.
-      ...(stateFilter === 'published'
+      // The scheduled/draft lists look forward, so they only include upcoming
+      // posts. "published" and "all" also cover already-posted history (whose
+      // publishDate is in the past), so they are not bound to the future;
+      // ordering shows the most recent first.
+      ...(stateFilter === 'published' || stateFilter === 'all'
         ? {}
         : { publishDate: { gte: dayjs.utc().toDate() } }),
       deletedAt: null as Date | null,

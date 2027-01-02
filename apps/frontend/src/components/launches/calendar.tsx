@@ -1074,12 +1074,17 @@ export const CalendarColumn: FC<{
             <div
               key={post.id}
               className={clsx(
-                'text-textColor p-[2.5px] relative flex flex-col justify-center items-center'
+                'text-textColor p-[2.5px] relative flex flex-col justify-center',
+                // the day view has the whole width of the screen, so its cards
+                // keep the compact fixed width of the week view instead of
+                // stretching into a full-width strip, aligned to the start
+                display === 'day' ? 'items-start' : 'items-center'
               )}
             >
               <div
                 className={clsx(
                   'relative w-full flex flex-col items-center p-[2.5px]',
+                  display === 'day' && 'max-w-[320px] items-start',
                   display === 'month' && 'mobile:p-0'
                 )}
               >
