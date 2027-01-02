@@ -34,6 +34,12 @@ export const SITE_SETTING_CATEGORIES: SiteSettingCategory[] = [
   { id: 'telegram', title: 'Telegram' },
   { id: 'reddit', title: 'Reddit' },
   { id: 'mastodon', title: 'Mastodon' },
+  {
+    id: 'tikstop',
+    title: 'TikStop — проверка каналов',
+    description:
+      'Кнопка «Проверить свой канал» в кабинете. Пока выключено — кнопка не показывается.',
+  },
 ];
 
 export const SITE_SETTINGS: SiteSettingDefinition[] = [
@@ -121,6 +127,28 @@ export const SITE_SETTINGS: SiteSettingDefinition[] = [
   { key: 'MASTODON_URL', label: 'Instance URL', category: 'mastodon', secret: false },
   { key: 'MASTODON_CLIENT_ID', label: 'Client id', category: 'mastodon', secret: false },
   { key: 'MASTODON_CLIENT_SECRET', label: 'Client secret', category: 'mastodon', secret: true },
+
+  // TikStop (channel health check)
+  {
+    key: 'TIKSTOP_ENABLED',
+    label: 'Включить проверку каналов (true/false)',
+    category: 'tikstop',
+    secret: false,
+    placeholder: 'true',
+  },
+  {
+    key: 'TIKSTOP_API_URL',
+    label: 'URL проверки TikStop',
+    category: 'tikstop',
+    secret: false,
+    placeholder: 'https://tikstop.online/api/check.php',
+  },
+  {
+    key: 'TIKSTOP_API_KEY',
+    label: 'Ключ TikStop (если требуется)',
+    category: 'tikstop',
+    secret: true,
+  },
 ];
 
 export const SITE_SETTINGS_BY_KEY: Record<string, SiteSettingDefinition> =
