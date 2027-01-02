@@ -1469,6 +1469,7 @@ export const CalendarItem: FC<{
           <div className="relative self-start shrink-0 w-[36px] aspect-[calc(9/16)] max-h-[72px] rounded-[8px] overflow-hidden bg-newBgColor">
             <VideoOrImage
               autoplay={false}
+              preload="metadata"
               src={mediaDir.set(firstMedia.thumbnail || firstMedia.path)}
               imageClassName="object-cover"
               videoClassName="object-cover"

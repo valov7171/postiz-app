@@ -241,10 +241,13 @@ export const CalendarWeekProvider: FC<{
       customer: filters?.customer?.toString() || '',
       startDate: newDayjs(filters.startDate).startOf('day').utc().format(),
       endDate: newDayjs(filters.endDate).endOf('day').utc().format(),
-      // pull each post's media so the calendar card can show a real 9:16
-      // thumbnail instead of a bare colored strip
-      includeAttachments: 'true',
-    }).toString();
+    });
+    // pull each post's media so the day/week cards can show a real 9:16
+    // thumbnail instead of a bare colored strip; the month view renders no
+    // thumbnail, so it skips the attachments to keep the payload small
+    if (filters.display !== 'month') {
+      modifiedParams.set('includeAttachments', 'true');
+    }
 
     const data = await (await fetch(`/posts?${modifiedParams}`)).json();
     return expandPosts(data);
