@@ -55,9 +55,6 @@ export class TikStopService {
     if (input.lang) {
       endpoint.searchParams.set('lang', input.lang);
     }
-    if (key) {
-      endpoint.searchParams.set('key', key);
-    }
 
     const controller = new AbortController();
     const timeout = setTimeout(
@@ -67,7 +64,12 @@ export class TikStopService {
 
     const response = await fetch(endpoint.toString(), {
       method: 'GET',
-      headers: { Accept: 'application/json' },
+      headers: {
+        Accept: 'application/json',
+        // The key travels in a header (not the query string) so it never lands
+        // in the TikStop web-server logs. check.php keeps ?key= as a fallback.
+        ...(key ? { 'X-Check-Key': key } : {}),
+      },
       signal: controller.signal,
     }).catch(() => null);
     clearTimeout(timeout);
