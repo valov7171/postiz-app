@@ -66,6 +66,7 @@ import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import copy from 'copy-to-clipboard';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
+import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import {
   fromUtc,
   newDayjs,
@@ -690,7 +691,7 @@ export const MonthView = () => {
 export const ListView = () => {
   const t = useT();
   const user = useUser();
-  const { integrations, loading, listPosts, listState } = useCalendar();
+  const { loading, listPosts, listState } = useCalendar();
   const emptyMessage =
     listState === 'scheduled'
       ? t('no_upcoming_posts', 'No upcoming posts scheduled')
@@ -702,19 +703,6 @@ export const ListView = () => {
 
   // Use shared post actions hook
   const { editPost, deletePost, copyDebugJson, openStatistics, openMissingRelease, openPost } = usePostActions();
-
-  // Group posts by date
-  const groupedPosts = useMemo(() => {
-    const groups: { [key: string]: any[] } = {};
-    listPosts.forEach((post) => {
-      const dateKey = fromUtc(post.publishDate).format('YYYY-MM-DD');
-      if (!groups[dateKey]) {
-        groups[dateKey] = [];
-      }
-      groups[dateKey].push(post);
-    });
-    return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
-  }, [listPosts]);
 
   if (loading) {
     return (
@@ -732,41 +720,224 @@ export const ListView = () => {
     );
   }
 
+  // The gallery is a catalog of the posts' covers, like a profile grid of
+  // short videos: vertical 9:16 tiles, several per row, newest first (the list
+  // endpoint already orders them). The calendar keeps its own hourly layout.
   return (
     <div className="flex flex-col gap-[10px] flex-1 relative">
-      <div className="absolute start-0 top-0 w-full h-full flex flex-col overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
-        {groupedPosts.map(([dateKey, datePosts]) => (
-          <Fragment key={dateKey}>
-            <div className="text-center text-[14px] min-h-[21px] text-textColor font-[500] mt-[10px]">
-              {newDayjs(dateKey).format(isUSCitizen() ? 'dddd, MMMM D, YYYY' : 'dddd, D MMMM YYYY')}
-            </div>
-            <div className="flex flex-col gap-[10px] mb-[20px] px-[10px]">
-              {datePosts.map((post) => (
-                <CalendarItem
-                  key={post.id}
-                  display="day"
-                  isBeforeNow={false}
-                  date={fromUtc(post.publishDate)}
-                  state={post.state}
-                  statistics={openStatistics(post.id)}
-                  missingRelease={openMissingRelease(post.id)}
-                  openPost={openPost(post)}
-                  editPost={editPost(post, false)}
-                  duplicatePost={editPost(post, true)}
-                  copyDebugJson={user?.isSuperAdmin ? copyDebugJson(post) : undefined}
-                  post={post}
-                  integrations={integrations}
-                  deletePost={deletePost(post)}
-                  showTime={true}
-                />
-              ))}
-            </div>
-          </Fragment>
-        ))}
+      <div className="absolute start-0 top-0 w-full h-full overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
+        <div className="grid [grid-template-columns:repeat(auto-fill,minmax(150px,1fr))] mobile:[grid-template-columns:repeat(auto-fill,minmax(120px,1fr))] gap-[12px] p-[4px] pb-[20px]">
+          {listPosts.map((post) => (
+            <GalleryItem
+              key={post.id}
+              post={post}
+              state={post.state}
+              statistics={openStatistics(post.id)}
+              missingRelease={openMissingRelease(post.id)}
+              openPost={openPost(post)}
+              editPost={editPost(post, false)}
+              duplicatePost={editPost(post, true)}
+              copyDebugJson={user?.isSuperAdmin ? copyDebugJson(post) : undefined}
+              deletePost={deletePost(post)}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );
 };
+
+// One gallery tile: the post's first media as a full-bleed 9:16 cover with a
+// minimal overlay (channel, status, a play badge for video, caption + time).
+// Clicking the tile opens the post; the rest of the actions show on hover.
+export const GalleryItem: FC<{
+  post: Post & {
+    integration: Integration;
+    tags: {
+      tag: Tags;
+    }[];
+  };
+  state: State;
+  editPost: () => void;
+  duplicatePost: () => void;
+  copyDebugJson?: () => void;
+  deletePost: () => void;
+  statistics: () => void;
+  missingRelease?: () => void;
+  openPost: () => void;
+}> = memo((props) => {
+  const t = useT();
+  const {
+    post,
+    state,
+    editPost,
+    duplicatePost,
+    copyDebugJson,
+    deletePost,
+    statistics,
+    missingRelease,
+    openPost,
+  } = props;
+  const { disableXAnalytics } = useVariables();
+  const mediaDir = useMediaDirectory();
+  // first attached media of the post, used as the tile cover
+  const firstMedia = useMemo(() => {
+    try {
+      const list = JSON.parse(((post as any).image as string) || '[]');
+      const first = Array.isArray(list)
+        ? list.find((a: any) => a?.path)
+        : null;
+      return first?.path ? first : null;
+    } catch {
+      return null;
+    }
+  }, [post]);
+  const isVideo = !!firstMedia && hasExtension(firstMedia.path, 'mp4');
+  const text =
+    stripHtmlValidation('none', post.content, false, true, false) ||
+    t('no_content', 'no content');
+  const preview = useCallback(() => {
+    window.open(`/p/` + post.id + '?share=true', '_blank');
+  }, [post]);
+  const hasStats = !(
+    (post.integration.providerIdentifier === 'x' && disableXAnalytics) ||
+    !post.releaseId ||
+    (state !== 'PUBLISHED' && state !== 'ERROR')
+  );
+  return (
+    <div
+      className="group relative aspect-[calc(9/16)] rounded-[12px] overflow-hidden bg-newColColor border border-newTableBorder cursor-pointer transition-all hover:border-btnPrimary"
+      onClick={editPost}
+    >
+      {/* cover fills the whole tile, like a short-video preview */}
+      {firstMedia ? (
+        <div className="absolute inset-0">
+          <VideoOrImage
+            autoplay={false}
+            preload="metadata"
+            src={mediaDir.set(firstMedia.thumbnail || firstMedia.path)}
+            imageClassName="object-cover"
+            videoClassName="object-cover"
+          />
+        </div>
+      ) : (
+        <div className="absolute inset-0 p-[12px] flex items-center justify-center text-center text-[13px] leading-[18px] text-textColor/80 line-clamp-6 break-words">
+          {text}
+        </div>
+      )}
+
+      {/* top scrim so the channel and status stay legible over any cover */}
+      <div className="absolute top-0 inset-x-0 h-[60px] bg-gradient-to-b from-black/45 to-transparent pointer-events-none" />
+
+      {/* channel */}
+      <div className="absolute top-[8px] start-[8px] w-[24px] h-[24px]">
+        <img
+          className="w-[24px] h-[24px] rounded-[6px]"
+          src={post.integration.picture! || '/no-picture.jpg'}
+        />
+        <PlatformIcon
+          identifier={post.integration?.providerIdentifier}
+          size={13}
+          className="absolute z-10 -bottom-[4px] -end-[4px]"
+          iconClassName="w-[13px] h-[13px] rounded-[5px] border border-fifth"
+          markClassName="bg-newColColor"
+        />
+      </div>
+
+      {/* status, hidden while the hover actions are shown */}
+      {state === 'PUBLISHED' && (
+        <div className="absolute top-[8px] end-[8px] z-[16] group-hover:hidden w-[18px] h-[18px] rounded-full bg-green-500 flex items-center justify-center text-white text-[11px] font-bold">
+          ✓
+        </div>
+      )}
+      {state === 'ERROR' && (
+        <div
+          className="absolute top-[8px] end-[8px] z-[16] group-hover:hidden w-[18px] h-[18px] rounded-full bg-red-500 flex items-center justify-center text-white text-[11px] font-bold"
+          data-tooltip-id="tooltip"
+          data-tooltip-class-name="!max-w-[400px] break-words"
+          data-tooltip-content={
+            (post as any).error ||
+            'An error occurred while publishing this post'
+          }
+        >
+          !
+        </div>
+      )}
+      {state === 'DRAFT' && (
+        <div className="absolute top-[8px] end-[8px] z-[16] group-hover:hidden px-[6px] h-[18px] rounded-full bg-black/60 flex items-center justify-center text-white text-[10px] font-[500]">
+          {t('draft', 'Draft')}
+        </div>
+      )}
+
+      {/* a play badge marks a video cover */}
+      {isVideo && (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div className="w-[34px] h-[34px] rounded-full bg-black/45 flex items-center justify-center">
+            <PlayMark />
+          </div>
+        </div>
+      )}
+
+      {/* bottom scrim + caption + time */}
+      <div className="absolute bottom-0 inset-x-0 pt-[20px] px-[8px] pb-[8px] bg-gradient-to-t from-black/70 to-transparent pointer-events-none">
+        {firstMedia && (
+          <div className="text-white text-[12px] leading-[15px] line-clamp-2 break-words">
+            {text}
+          </div>
+        )}
+        <div className="text-white/70 text-[11px] mt-[2px]">
+          {fromUtc(post.publishDate).format(
+            isUSCitizen() ? 'MMM D, hh:mm A' : 'D MMM, HH:mm'
+          )}
+        </div>
+      </div>
+
+      {/* hover actions, tucked away until the tile is hovered */}
+      <div
+        className="absolute top-[8px] end-[8px] ps-[36px] flex-wrap justify-end gap-[8px] hidden group-hover:flex z-[17] text-white"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {copyDebugJson && (
+          <div className="cursor-pointer hover:underline" onClick={copyDebugJson}>
+            <CopyDebug />
+          </div>
+        )}
+        {(state === 'PUBLISHED' || state === 'ERROR') &&
+          !post.intervalInDays &&
+          post.releaseURL?.startsWith('http') && (
+            <div className="cursor-pointer hover:underline" onClick={openPost}>
+              <OpenPost />
+            </div>
+          )}
+        {hasStats &&
+          (post.releaseId === 'missing' && missingRelease ? (
+            <div
+              className="cursor-pointer hover:underline"
+              onClick={missingRelease}
+            >
+              <Statistics />
+            </div>
+          ) : post.releaseId !== 'missing' ? (
+            <div className="cursor-pointer hover:underline" onClick={statistics}>
+              <Statistics />
+            </div>
+          ) : null)}
+        <div className="cursor-pointer hover:underline" onClick={preview}>
+          <Preview />
+        </div>
+        <div className="cursor-pointer hover:underline" onClick={duplicatePost}>
+          <Duplicate />
+        </div>
+        <div
+          className="cursor-pointer hover:underline text-red-500"
+          onClick={deletePost}
+        >
+          <DeletePost />
+        </div>
+      </div>
+    </div>
+  );
+});
 
 export const Calendar = () => {
   const { display } = useCalendar();
@@ -1711,6 +1882,18 @@ export const DeletePost = () => {
     </svg>
   );
 };
+
+const PlayMark = () => (
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="white"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path d="M8 5v14l11-7z" />
+  </svg>
+);
 
 export const SetSelectionModal: FC<{
   sets: any[];

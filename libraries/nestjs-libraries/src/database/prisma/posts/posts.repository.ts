@@ -434,6 +434,9 @@ export class PostsRepository {
         select: {
           id: true,
           content: true,
+          // the gallery view renders each post's first media as a 9:16 cover;
+          // the calendar's getPosts already exposes this field the same way
+          image: true,
           publishDate: true,
           releaseURL: true,
           releaseId: true,
