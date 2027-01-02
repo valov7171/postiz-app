@@ -386,7 +386,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
       }${process?.env?.FRONTEND_URL}/integrations/social/tiktok`,
     };
 
-    const { access_token, refresh_token, scope, expires_in } = await (
+    const tokenResponse = await (
       await fetch('https://open.tiktokapis.com/v2/oauth/token/', {
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
@@ -395,6 +395,41 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
         body: new URLSearchParams(value).toString(),
       })
     ).json();
+
+    // Accept both shapes: TikTok v2 returns the token fields at the top level,
+    // but some responses nest them under `data` — read from whichever has it.
+    const tokenData =
+      tokenResponse && (tokenResponse as any).data?.access_token
+        ? (tokenResponse as any).data
+        : tokenResponse;
+    const { access_token, refresh_token, scope, expires_in } = tokenData || {};
+
+    if (!access_token) {
+      // Diagnostics (SailTok): no access token came back, so /user/info/ 401s
+      // with access_token_invalid. Log the STRUCTURE only (never the token
+      // value — it is a secret) plus any error, so the cause (invalid_grant,
+      // redirect_uri mismatch, bad keys, nested shape) is visible, and fail
+      // with a clear message instead of crashing downstream.
+      console.error(
+        '[SailTok] TikTok token exchange returned no access_token — keys=' +
+          JSON.stringify(Object.keys(tokenResponse || {})) +
+          ' hasDataAccessToken=' +
+          Boolean((tokenResponse as any)?.data?.access_token) +
+          ' token_type=' +
+          JSON.stringify((tokenData as any)?.token_type) +
+          ' expires_in=' +
+          JSON.stringify(expires_in) +
+          ' hasOpenId=' +
+          Boolean((tokenData as any)?.open_id) +
+          ' error=' +
+          JSON.stringify((tokenResponse as any)?.error) +
+          ' error_description=' +
+          JSON.stringify((tokenResponse as any)?.error_description) +
+          ' log_id=' +
+          JSON.stringify((tokenResponse as any)?.log_id)
+      );
+      return 'TikTok sign-in failed: no access token returned';
+    }
 
     // TikTok's /oauth/token/ response does NOT include a `scope` field, so the
     // granted scopes cannot be verified from the token (we'd get an empty set
