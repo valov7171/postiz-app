@@ -48,6 +48,8 @@ import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
 import { groupBy, sortBy, uniqBy } from 'lodash';
 import SafeImage from '@gitroom/react/helpers/safe.image';
+import { VideoOrImage } from '@gitroom/react/helpers/video.or.image';
+import { useMediaDirectory } from '@gitroom/react/helpers/use.media.directory';
 import {
   isBrandMark,
   PlatformIcon,
@@ -1251,6 +1253,21 @@ export const CalendarItem: FC<{
   const reconnectSuggested = useReconnectSuggested('calendar');
   const channel = integrations.find((p) => p.id === post.integration?.id);
   const canReconnect = !!suggestedFeatures('calendar', channel).length;
+  const mediaDir = useMediaDirectory();
+  // first attached media of the post (present only when the calendar is
+  // loaded with includeAttachments), used to render a real 9:16 thumbnail
+  const firstMedia = useMemo(() => {
+    try {
+      const list = JSON.parse(((post as any).image as string) || '[]');
+      const first = Array.isArray(list)
+        ? list.find((a: any) => a?.path)
+        : null;
+      return first?.path ? first : null;
+    } catch {
+      return null;
+    }
+  }, [post]);
+  const tagColor = post?.tags?.[0]?.tag?.color as string | undefined;
   const showCreationMethodBadge =
     user?.impersonate &&
     post.creationMethod &&
@@ -1279,8 +1296,8 @@ export const CalendarItem: FC<{
       className={clsx(
         'w-full flex h-full flex-1 flex-col group',
         'relative',
-        state === 'ERROR' && 'rounded-[10px] ring-2 ring-red-500',
-        state === 'PUBLISHED' && 'rounded-[10px] ring-2 ring-green-500'
+        state === 'ERROR' && 'rounded-[10px] ring-1 ring-red-500/50',
+        state === 'PUBLISHED' && 'rounded-[10px] ring-1 ring-green-500/50'
       )}
       style={{
         opacity,
@@ -1345,11 +1362,12 @@ export const CalendarItem: FC<{
       )}
       <div
         className={clsx(
-          'text-white text-[11px] max-h-[24px] h-[24px] min-h-[24px] w-full rounded-tr-[10px] rounded-tl-[10px] flex items-center justify-center gap-[6px] px-[5px] bg-btnPrimary',
+          'text-[11px] max-h-[24px] h-[24px] min-h-[24px] w-full rounded-tr-[10px] rounded-tl-[10px] flex items-center justify-center gap-[6px] px-[5px]',
+          tagColor ? 'text-white' : 'text-textColor/60 bg-newColColor',
           display === 'month' && 'mobile:hidden'
         )}
         style={{
-          backgroundColor: post?.tags?.[0]?.tag?.color,
+          backgroundColor: tagColor,
         }}
       >
         <div
@@ -1447,6 +1465,16 @@ export const CalendarItem: FC<{
           isBeforeNow && !brandMark && '!grayscale'
         )}
       >
+        {firstMedia && display !== 'month' && (
+          <div className="relative self-start shrink-0 w-[36px] aspect-[calc(9/16)] max-h-[72px] rounded-[8px] overflow-hidden bg-newBgColor">
+            <VideoOrImage
+              autoplay={false}
+              src={mediaDir.set(firstMedia.thumbnail || firstMedia.path)}
+              imageClassName="object-cover"
+              videoClassName="object-cover"
+            />
+          </div>
+        )}
         {/* a past post is grayed out as a whole, a brand mark can't be: its
             avatar, text and time are instead (see isBrandMark). It is also
             bigger than this avatar, so it sits under it and not on it (above

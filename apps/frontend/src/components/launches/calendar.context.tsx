@@ -241,6 +241,9 @@ export const CalendarWeekProvider: FC<{
       customer: filters?.customer?.toString() || '',
       startDate: newDayjs(filters.startDate).startOf('day').utc().format(),
       endDate: newDayjs(filters.endDate).endOf('day').utc().format(),
+      // pull each post's media so the calendar card can show a real 9:16
+      // thumbnail instead of a bare colored strip
+      includeAttachments: 'true',
     }).toString();
 
     const data = await (await fetch(`/posts?${modifiedParams}`)).json();
