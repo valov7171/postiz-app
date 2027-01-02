@@ -76,14 +76,15 @@ export class TikStopService {
       throw new HttpException('TikStop is unavailable, please try again', 502);
     }
 
-    if (!response.ok) {
-      throw new HttpException(`TikStop check failed (${response.status})`, 502);
+    // TikStop answers with a structured { ok, ... } body on both success and
+    // handled errors (reason: notfound / rate / blocked / bad / unsupported),
+    // so forward that body verbatim — the cabinet reads `ok`/`reason` to decide
+    // what to show. Only fail hard when the upstream gives nothing usable.
+    const data = await response.json().catch(() => null);
+    if (data && typeof data === 'object') {
+      return data;
     }
 
-    try {
-      return await response.json();
-    } catch {
-      throw new HttpException('TikStop returned an invalid response', 502);
-    }
+    throw new HttpException(`TikStop check failed (${response.status})`, 502);
   }
 }
